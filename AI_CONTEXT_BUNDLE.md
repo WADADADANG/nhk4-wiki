@@ -33,11 +33,12 @@
 - `nhk.mouseMove({ target, x, y, rx, ry, relative, windowClient })`
 - `nhk.mouseDrag({ client, button, fromX, fromY, toX, toY, duration, steps, relative })` — Defaults `duration=200`, `steps=15`.
 - `nhk.focusClick({ client, button, action, x, y, rx, ry, relative, hold, restoreFocus, silent })` *(alias `focusMoveClick`)* — Temporarily focuses window for OS click, then restores focus & cursor.
+- `nhk.focusPressKey({ client, key, hold, restoreFocus, silent })` — Temporarily focuses an APP window for Hardware ScanCode key press + focus restore (CDP fallback for browser clients; `hold` default `60` ms, `restoreFocus` default `true`).
 
 ### Timing & Timers
 - `nhk.wait({ ms, jitter })` *(alias `sleep`)* — Async yield; aborts on Engine Stop (`ERR_ENGINE_STOPPED`).
 - `nhk.setTimer({ name, interval, times, jitter, callback })` — `times=0` infinite, `1` one-shot. Returns `timerId`.
-- `nhk.killTimer(timerId)` / `nhk.isTimer(timerId)` / `nhk.resetTimer(timerId)`
+- `nhk.killTimer(timerId)` / `nhk.isTimer(timerId)` / `nhk.resetTimer(timerId)` *(restarts countdown via event-driven watch channel)*
 
 ### Shared Variables (`engine.variables_map`)
 - `nhk.getVar({ name, default })`
@@ -62,7 +63,7 @@
 - `nhk.partyHeal({ client, threshold, key, region, clickTarget, showOverlay, delayAfterClick, silent })` -> `bool`
 - `nhk.partyBuffNext({ client, key, region, silent })` -> `bool`
 - `nhk.selectPartySlot({ client, slot, region, overlay, delay, silent })` -> `number` (`slot 1..8` or `0`)
-- `nhk.scanMonsters({ client, name, priority, offsetY, maxDistance, minScore, skipCenter, skipPlayers, overlay, quality, silent })` -> `{ count, aggroCount, passiveCount, hasTarget, targetHp, isMonsterTarget, best, monsters }` *(Real Windows OCR name verification cached 15s per `trackId`, with automatic lossless PNG clip for uncached Red Aggro nameplates)*
+- `nhk.scanMonsters({ client, name, priority, offsetY, maxDistance, minScore, skipCenter, skipPlayers, overlay, quality, silent })` -> `{ count, aggroCount, passiveCount, hasTarget, targetHp, isMonsterTarget, best, monsters }` *(Real Windows OCR name verification cached 15s per `trackId`, with event-driven full-viewport lossless PNG cropped in Rust RAM for uncached Red Aggro nameplates — zero WebGL flicker)*
 - `nhk.scanMonstersStream(...)` — Same as `scanMonsters` using RAM stream (`<10ms`, includes `latencyMs`).
 - `nhk.targetMonster({ client, name, attackKey, priority, offsetY, maxDistance, minScore, skipCenter, skipPlayers, click, delayAfterClick, overlay, silent })` -> `{ found, success, count, aggroCount, passiveCount, hasTarget, targetHp, name, x, y, clickX, clickY, isAggro, distance, dist, score, trackId, id }`
 - `nhk.findMonsterBody({ client, mob | x, y, width, height, padX?, offsetY?, scanHeight?, motionWeight?, useMotion?, maskPlayer?, maxCandidates?, overlay?, overlayDurationMs?, quality?, silent? })` -> `{ found, clickX, clickY, areaPixels, coreDepth, confidence, latencyMs, bodyBox, roiBox, candidates }`
@@ -112,10 +113,11 @@
 - `GET/POST /api/webhook/{route}` — Directly triggers `nhk.onWebhook({ route = ... })` with JSON/text body.
 - `GET/POST /api/trigger/{event_name}` — Triggers hotkey (`is_down` bool optional) + `"webhook"` + `"event"` flows.
 - `POST /api/overlay/input` — Body `{ "name": "...", "value": ... }` updates registered overlay input & fires `onOverlayInput`.
-- `GET /api/status` | `GET /api/active-clients` | `GET /api/client-frame/{id}`
+- `GET /api/status` | `GET /api/nodes` (`type`+`node_type`) | `GET /api/active-clients` | `GET /api/client-frame/{id}`
 - `POST /api/engine/start` | `POST /api/engine/stop` | `POST /api/suspend/toggle`
 - `POST /api/client/launch` | `POST /api/client/close` | `POST /api/client/{id}/focus`
-- `GET /api/signals/stream` | `GET /api/profile-events/stream` | `GET /api/profiles/stream` (SSE)
+- `POST /api/community/install` (`overwrite`, `409` on conflict) | `GET/POST /api/window/pip/show|hide|toggle` (`client`/`clientId` str|num) | `POST /api/window/pip/resize|move`
+- `GET /api/signals/stream` | `GET /api/profile-events/stream` (`action`+`changeType`) | `GET /api/profiles/stream` (SSE)
 
 ---
 
@@ -128,5 +130,5 @@
   - **Input:** `key_press`, `key_hold`, `forwarder`, `mouse_click`
   - **Flow/Logic:** `branch`, `var_branch`, `condition_group`, `wait` (`delay`), `timer`, `loop` (`repeat_loop`), `loop_scheduler`, `sequencer`, `debounce`, `reroute`, `control`
   - **Data/Utils:** `var_get`, `var_set` (`variable`), `format_text`, `message_log`, `sound`, `tts`, `screenshot`, `desktop_screenshot`, `webhook_out`, `emit_event`, `emergency_stop`
-  - **Vision (Pro):** `party_scanner`, `party_heal`, `party_buff`, `party_slot`, `monster_scanner`, `monster_target`, `target_status`
+  - **Vision (Pro):** `party_scanner`, `party_heal`, `party_buff`, `party_slot`, `monster_scanner`, `monster_target`, `target_status`, `char_status`
 

@@ -54,7 +54,8 @@ nhk.sendWebhook({
 | Method | Endpoint | Description |
 | :--- | :--- | :--- |
 | `GET` | `/api/status` | Full engine status, running state, active profiles, clients, overlay inputs |
-| `GET` | `/api/active-clients` | List of active client slots |
+| `GET` | `/api/nodes` | Registered visual node definitions (`type`, `node_type`, `title`, `category`, ports) |
+| `GET` | `/api/active-clients` | Client list & status (`clients`, `activeClients`, `disabledClients`, `enableOverlay`) |
 | `POST` | `/api/engine/start` | Start the automation engine |
 | `POST` | `/api/engine/stop` | Stop the automation engine |
 | `POST` | `/api/suspend/toggle` | Toggle suspend/resume state |
@@ -65,6 +66,12 @@ nhk.sendWebhook({
 | `POST` | `/api/client/focus` | Focus a client window |
 | `POST` | `/api/client/{id}/focus` | Focus specific client slot `{id}` |
 | `GET` | `/api/client-frame/{id}` | Latest JPEG frame from client `{id}` stream |
+| `POST` | `/api/community/install` | Install a community profile (`profileName`, `profileData`, optional `overwrite`; returns `409 Conflict` if exists and `!overwrite`) |
+| `GET/POST` | `/api/window/pip/show` | Show PiP window for `client` / `clientId` (accepts number or string slot ID) |
+| `GET/POST` | `/api/window/pip/hide` | Hide the PiP floating window |
+| `GET/POST` | `/api/window/pip/toggle` | Toggle PiP visibility (accepts optional `client` / `clientId` number or string) |
+| `POST` | `/api/window/pip/resize` | Resize PiP window (`{ "width": ..., "height": ... }`) |
+| `POST` | `/api/window/pip/move` | Nudge PiP window position (`{ "dx": ..., "dy": ... }`) |
 
 ---
 
@@ -73,7 +80,7 @@ nhk.sendWebhook({
 | Method | Endpoint | Purpose |
 | :--- | :--- | :--- |
 | `GET` | `/api/signals/stream` | Real-time engine status, logs, and variable/overlay updates |
-| `GET` | `/api/profile-events/stream` | Profile event notifications |
+| `GET` | `/api/profile-events/stream` | Profile change notifications (`PROFILE_EXTERNAL_CHANGE` with both `action` & `changeType`, plus `STATUS_UPDATE`; handles broadcast lag recovery) |
 | `GET` | `/api/profiles/stream` | Profile list/update stream |
 
 ---

@@ -91,6 +91,11 @@ Temporarily focuses the target OS window, performs an OS-level mouse click, and 
 - **Params:** `client`, `button` (default `"left"`), `action` (`"single"`), `x`, `y`, `rx`, `ry`, `relative` (default `true`), `hold` (default `25`), `restoreFocus` (or `restore`, default `true`), `silent` (bool)
 - **Returns:** `boolean`
 
+### `nhk.focusPressKey(opts | client, key, [holdMs], [restoreFocus], [silent])`
+Temporarily focuses an attached APP/game OS window, sends a Hardware ScanCode key press + release, and optionally restores the previously focused window (falls back to background CDP key press for browser clients without an APP HWND).
+- **Params:** `client` (or `target`, `targetClient`), `key` (string, supports combos like `"CTRL+1"`), `hold` (or `holdMs`, `delay`, default `60` ms), `restoreFocus` (or `restore`, default `true`), `silent` (bool, default `false`)
+- **Returns:** `boolean`
+
 ### Client & Global Config Inspection (`client/config.rs`)
 - **`nhk.getClientInfo(client)`** -> `{ slot, alias, online, paused, mode, browser, url, proxy, userAgent, appTarget?, bounds? } | nil`
 - **`nhk.getClients()`** -> `table[]` (Array of `getClientInfo` tables for all configured `clientSlots`)
@@ -116,7 +121,7 @@ Stops and removes an active timer by ID/name.
 Checks if a timer is currently active. Returns `boolean`.
 
 ### `nhk.resetTimer(timerId | opts)`
-Resets a timer's elapsed interval.
+Signals an active timer via its event-driven watch channel to restart its elapsed countdown immediately without polling or destroying the timer. Returns `boolean`.
 
 ---
 

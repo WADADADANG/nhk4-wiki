@@ -53,7 +53,7 @@ Fresh-captures the party list, clicks the exact crimson bar center of party `slo
 
 ### `nhk.scanMonsters(opts | client, [name], [priority], [overlay])`
 ### `nhk.scanMonstersStream(opts | client, [name], [priority], [overlay])` *(RAM Stream <10ms)*
-Scans visible monster nameplates on screen. When `name` is provided (non-empty and not `"*"`), each candidate nameplate is **verified using real Windows OCR** (cached 15s per `trackId`, never guessed from nameplate width). Uncached **Red (Aggro)** nameplates automatically trigger a tiny event-driven **lossless PNG clip** (~3-4 KB, once per `trackId`) so JPEG 4:2:0 chroma subsampling never blurs red text before OCR.
+Scans visible monster nameplates on screen. When `name` is provided (non-empty and not `"*"`), each candidate nameplate is **verified using real Windows OCR** (cached 15s per `trackId`, never guessed from nameplate width). Uncached **Red (Aggro)** nameplates automatically trigger one event-driven full-viewport **lossless PNG capture cropped in Rust RAM** (no CDP `clip` for zero WebGL flicker, once per `trackId`) so JPEG 4:2:0 chroma subsampling never blurs red text before OCR.
 - **Params:**
   - `client` (number)
   - `name` (or `monster`, string comma-separated filter e.g. `"SmallSamoset"` or `"SmallSamoset,Aibatt"`, default `""` = all)
