@@ -21,7 +21,7 @@
 - `nhk.onEvent({ event, callback })` — Listen for internal cross-profile events (uppercase normalized). `callback(payload)`.
 - `nhk.emitEvent({ event, payload, silent })` *(alias `emit`)* — Broadcast event to all active Luau & Visual Node profiles.
 - `nhk.onWebhook({ route, callback })` — Listen for HTTP `GET/POST /api/webhook/{route}`. `callback(payload)`.
-- `nhk.registerOverlayInput({ name, text, type, default, min, max, step, client, onChange })` *(alias `registerInput`)* — `type`: `"number" | "boolean" | "string"`. Syncs with `variables_map`.
+- `nhk.registerOverlayInput({ name, text, type, default, min, max, step, client, onChange })` *(alias `registerInput`)* — `type`: `"button" | "number" | "boolean" | "string"`. Syncs with `variables_map`.
 - `nhk.onOverlayInput({ name, callback })` *(alias `onInput`)* — Fires immediately with current value + on change.
 
 ### Input & Mouse
@@ -125,10 +125,21 @@
 - **Graph JSON:** `{ "mode": "node", "nodes": [{ "id", "type", "title", "position": {"x","y"}, "data": {...} }], "connections": [{ "fromNodeId", "fromPort", "toNodeId", "toPort" }], "variables": [...] }`.
 - **Connections:** Exec wires (`exec_out -> exec_in`, `true`/`false`, `on_tick`/`on_complete`) control flow; Data wires pass values or sync via `variables_map`. Node Mode and Code Mode communicate via `emit_event` ↔ `nhk.onEvent` and `nhk.emitEvent` ↔ `trigger` (`triggerType: "event"`).
 - **Available Node `type` values:**
-  - **Trigger:** `trigger` (`triggerType`: `"keyboard"|"mouse"|"event"|"webhook"`, `triggerValue`)
+  - **Trigger:** `trigger` (`triggerType`: `"keyboard"|"mouse"|"event"|"webhook"|"overlay_input"`, `triggerValue`, `overlayInputType`: `"button"|"toggle"` when `overlay_input`)
+    - *Overlay Input Triggers:* Auto-register on Status Overlay (`button` fires `exec_out`; `toggle` fires `exec_out` + `onTrue` on ON / `onFalse` on OFF, resets to OFF on Emergency Stop, creates zero ghost variables).
+    - *AI Teaching Guidance:* Recommend `overlay_input` (`button`/`toggle`) over physical hotkeys when keys are scarce or risk colliding with game controls (`F1`–`F12`).
   - **Client:** `client_start`, `client_stop`, `client_check`
   - **Input:** `key_press`, `key_hold`, `forwarder`, `mouse_click`
   - **Flow/Logic:** `branch`, `var_branch`, `condition_group`, `wait` (`delay`), `timer`, `loop` (`repeat_loop`), `loop_scheduler`, `sequencer`, `debounce`, `reroute`, `control`
   - **Data/Utils:** `var_get`, `var_set` (`variable`), `format_text`, `message_log`, `sound`, `tts`, `screenshot`, `desktop_screenshot`, `webhook_out`, `emit_event`, `emergency_stop`
   - **Vision (Pro):** `party_scanner`, `party_heal`, `party_buff`, `party_slot`, `monster_scanner`, `monster_target`, `target_status`, `char_status`
+
+---
+
+## 5. App UI, Buttons & Settings Quick Map (Launcher, Overlay, PiP & Studio)
+- **Main Launcher Sidebar & Topbar:** Tabs `Dashboard`, `Action Node` *(Studio; needs Bot Engine started)*, `Settings`, `Docs` (`Wiki`); Bottom **`Start / Stop Engine`** (`เริ่มการทำงาน`); Topbar **`Reload`**, **`Logs`** *(opens `logs/`)*, **`Update`**, **`TH/EN`**, Window Close (`×` minimizes to **Windows System Tray**).
+- **Dashboard & Client Control Matrix:** Toolbar **`Overlay`** *(toggles HUD)*, **`จอลอย PiP`** *(toggles floating CCTV/screen viewer)*, **`Launch All`** (`เปิดทุกจอ`), **`Stop All`** (`ปิดทุกจอ`). Per-client cards keep permanent Fixed Slot IDs (`1..N`), showing `WEB`/`APP` badge, inline **Alias**, **`Start`/`Pause`/`Resume`/`×`** (`WEB`) or **`Attach`/`Detach`** (`APP`), **`⚙` Settings**, **`🗑` Delete slot** *(when offline, creates empty placeholder without re-indexing)*, and trailing **`Add New Slot`**.
+- **Per-Client Settings (`⚙` on Client Card):** Switch **`Browser [WEB]`** *(Chrome/Edge Standard or Frameless, Firefox; custom User-Agent + Random/Clear; Proxy `http/socks5/ip:port:user:pass`; Target URL; Window **`Reset Position`**; **`Clear Data`**)* vs **`App Window [APP]`** *(**`Pick Window`** crosshair or dropdown + PID/HWND display)*. Browser UA/Proxy changes apply after restarting that browser window.
+- **Settings Tab:** **`License Activation & Status`** (`NHKV4-...` key, Copy/Disconnect/Refresh), **`Global Emergency Pause Hotkey`** *(default **`END`** + Visual Key Picker; halts loops, releases held keys, resets Node Overlay Toggles to OFF)*, **`Desktop Overlay HUD`** (`enableOverlay`), **`PiP Floating Screen`** (`enablePipOverlay`), **`GPU Acceleration`** (`gpuAcceleration`, default on), **`Ghost Mouse Jitter`** *(default `8000`–`25000` ms, `±12` px)*, **`Target Game URL Filter`** *(default `universe.flyff.com/play`)*, and **`Storage & Data Cleanup`** (`logs/`, `screenshots/`).
+- **Studio Top Bar & Canvas Shortcuts:** `PROFILE` multi-checkbox selector (`Current`, `Select All`, `Clear All`), Crosshair **Coords HUD**, **`Community Hub`**, **`+ New Profile`** (`Visual Node` or `Luau Code`), **`Actions ▾`** (`Rename`, `Convert to Luau Code`, `Share`, `Export/Import .json`, `Delete`). Canvas: `Ctrl+O` (Outliner), `Ctrl+B` (Variables), `Ctrl+H` (History), `Ctrl+Z`/`Ctrl+Y` (Undo/Redo), `Ctrl+S` (Save), `F` (Fit View), `Right-Drag` (Pan), `Left-Drag` background (Marquee select). PiP window: `ทั้งหมด` grid tab, Opacity (`100%/80%/60%/40%`), Minimize to floating bubble (`-`).
 

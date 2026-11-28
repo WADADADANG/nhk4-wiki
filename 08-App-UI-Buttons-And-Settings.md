@@ -1,0 +1,153 @@
+# 08. App UI, Buttons & Settings Guide
+
+> **Purpose:** Exact inventory of NHK4's Desktop Launcher buttons, Client Control Matrix, System Settings, Floating Overlays (`Status Overlay` & `PiP`), and Workflow Studio (`Visual Node` & `Luau Code`). External AIs should cite **only** the real controls, tabs, and settings listed here when guiding users.
+
+---
+
+## 1. Desktop Launcher Navigation (Left Sidebar & Topbar)
+
+### Left Sidebar (`Main Workspace` / `Configuration` / `Documentation`)
+| Tab / Control | Element ID | Purpose |
+| :--- | :--- | :--- |
+| **Dashboard** | `#tab-nav-dashboard` | Shows live Engine/Client status cards, the **Client Control Matrix** (Slots `1..N`), and the **Console Output & Real-time Logs** viewer. Displays active client count badge (`0/8`). |
+| **Action Node** | `#tab-nav-editor` | Embeds the **Action Node & Luau Code Studio**. Badge shows `Studio`. If the Bot Engine is stopped, shows the **Bot Engine Offline** panel with **`Start Bot Engine Now`**. |
+| **Settings** | `#tab-nav-settings` | Opens License Activation, Global Emergency Pause Hotkey, Desktop Overlay HUD, PiP Screen, Hardware/GPU Acceleration, Ghost Mouse Jitter, Target URL Filter, and Storage Cleanup. |
+| **Docs** | `#tab-nav-docs` | Opens the built-in Interactive Node & Luau Documentation (`Wiki`). |
+| **Start / Stop Engine** *(Bottom)* | `#btn-toggle-engine` | Master Engine toggle (`เริ่มการทำงาน` / Start / Stop). Starts or stops the core engine, hotkeys, and active profile loops (`Ctrl`/hotkey engine control). |
+
+### Topbar Controls
+- **`Reload`** *(visible in `Action Node` tab)* — Reloads the Studio iframe. Prompts the **Unsaved Changes Warning** modal if edits have not been saved (`Ctrl+S`).
+- **`Logs`** — Opens the daily `logs/` folder in Windows Explorer.
+- **`Update`** — Checks for updates and opens the System Update modal (`Download & Update Now`).
+- **`TH` / `EN`** — Switches Launcher UI language between Thai and English.
+- **Window Controls (`_`, `□`, `×`):** Minimize, Maximize, and Close (`×` hides NHK4 to the **Windows System Tray** without killing background automation unless stopped).
+
+### License Guard Gatekeeper (`#license-guard-overlay`)
+- Before activating a License Key (`NHKV4-XXXX-XXXX-XXXX-XXXX`), the main controls remain locked. Paste the key and click **`Activate`** (or go to `Settings -> License Activation & Status`).
+- If a key is temporarily suspended, click **`Refresh Status`** (`ตรวจสอบสถานะล่าสุด`) to re-verify.
+
+---
+
+## 2. Dashboard View (Client Control Matrix & Live Logs)
+
+### Top 4 Diagnostic Cards
+1. **Engine Process Status** — Running state, PID, and Uptime.
+2. **Core Engine** — `Online (Ready)` status of the local protected engine.
+3. **Active Profiles** — Currently active profile name(s) and count (`activeProfiles`).
+4. **Detected Game Clients** — Count of attached browser/app windows.
+
+### Client Control Matrix Toolbar
+| Button | Purpose |
+| :--- | :--- |
+| **Overlay** (`#btn-matrix-overlay`) | Manually toggles the floating **Status Overlay HUD** window. |
+| **จอลอย PiP** (`#btn-matrix-pip`) | Manually toggles the floating **PiP Screen** multi-client monitor window. |
+| **เปิดทุกจอ / Launch All** (`#btn-matrix-launch-all`) | Launches all offline configured client slots sequentially (with a 1.2s stagger between launches). |
+| **ปิดทุกจอ / Stop All** (`#btn-matrix-stop-all`) | Closes all running browser clients or detaches all APP-mode windows. |
+
+### Per-Client Card Controls (Fixed Slot IDs)
+Client slots keep permanent numbers (`1`, `2`, `3`, ...). Removing an unused slot turns it into an empty placeholder (`เพิ่มจอ {i}`) **without re-indexing other slots**, so existing node targets remain intact.
+- **Mode Badge:** `WEB` (Browser CDP Mode) or `APP` (Win32 Desktop App Mode).
+- **Alias Input (`#c-alias-{i}`):** Inline text box to give the slot a short custom label (press `Enter` or click away to save; also updates browser tab titles in WEB mode).
+- **Settings Gear (`⚙`):** Opens **Client Individual Settings** for that specific slot.
+- **Delete Slot (`🗑`):** Shown only when the slot is offline/not launching; removes the slot after confirmation without shifting other client IDs.
+- **Action Buttons (`WEB` Mode):**
+  - When offline: **`Start`** launches that slot's browser.
+  - When running: **`Pause`** / **`Resume`** toggles `disabledClients` for that slot without closing the window; **`×`** closes that browser window.
+- **Action Buttons (`APP` Mode):**
+  - When detached: **`Attach`** (`เชื่อมต่อ`) binds the selected Win32 window.
+  - When attached: **`Detach`** (`ยกเลิกเชื่อมต่อ`) disconnects NHK4 without closing the target desktop program.
+- **Trailing Card (`เพิ่มจอใหม่ (จอ N+1)`):** Adds the next sequential client slot dynamically.
+
+### Client Individual Settings Modal (`⚙` on a Client Card)
+1. **Target Mode Switch:** Choose **`Browser [WEB]`** (CDP background web automation) or **`App Window [APP]`** (Win32 desktop program / `.exe`).
+2. **When `Browser [WEB]` is selected:**
+   - **Browser Engine & Mode:** Choose `Google Chrome (Standard)`, `Google Chrome (Single Window / Frameless)`, `Microsoft Edge (Standard)`, `Microsoft Edge (Single Window / Frameless)`, or `Mozilla Firefox`.
+   - **User-Agent (Anti-Detect):** Custom UA string per slot (`Random` / `Clear`). *Requires closing and reopening that browser window to take effect.*
+   - **Network / Proxy Settings:** Per-slot proxy (`http://ip:port`, `socks5://ip:port`, or `ip:port:user:pass`) + `Clear`.
+   - **Target Web URL:** Per-slot startup URL (leave blank to use default `https://universe.flyff.com/play`) + `Default`.
+   - **Window Position & Bounds:** Shows saved coordinates and offers **`Reset Position`** to bring off-screen browser windows back to the center of the main display.
+   - **Browser Cache & Profile (`Clear Data`):** Clears cookies, cache, and login state for that specific client slot.
+3. **When `App Window [APP]` is selected:**
+   - Click **`Pick Window`** (crosshair picker — click any open desktop window on screen), click **`Refresh`** to update open windows, or choose from **`Select Open Program Window`**.
+   - Displays bound `Process`, `Window Title`, and `PID / HWND`.
+   - **Click `Save Settings`** to persist changes.
+
+### Console Output & Real-time Logs
+- **Search (`#log-search-input`):** Filter live log lines by keyword.
+- **Filter Pills:** `ทั้งหมด` (All), `Action`, `Message Log`, `System`, `Error`, `Warning`.
+- **Actions:** `Auto-scroll` toggle and `ล้าง` (Clear terminal display). Footer shows daily folder (`logs/YYYY-MM-DD/`) and total line count.
+
+---
+
+## 3. System Settings View (`Settings` Tab)
+
+| Setting Card | What It Controls | Default / Notes |
+| :--- | :--- | :--- |
+| **License Activation & Status** | Activate (`NHKV4-XXXX-...`), view tier/expiry, Copy key, Disconnect key, or Refresh status if suspended. | Required before starting the Engine or Studio. |
+| **Global Emergency Pause Hotkey** | Instantly halts all active loops/timers/queues, releases all held keys/mouse buttons, and resets Node `Overlay Toggle` switches to `OFF` (while leaving Engine ready). | Default: **`END`**. Click input to record a key, click keyboard icon for **Visual Key Picker & Editor** (100% keyboard + Manual Typing), or `×` to clear. |
+| **Desktop Overlay HUD** (`enableOverlay`) | Automatically shows/hides the floating Status Overlay when the Bot Engine starts/stops. | Off (`false`) by default; checkbox saves immediately. |
+| **PiP Floating Screen Overlay** (`enablePipOverlay`) | Automatically opens/closes the floating Picture-in-Picture monitor when the Bot Engine starts/stops. | Off (`false`) by default; checkbox saves immediately. |
+| **Hardware & GPU Acceleration** (`gpuAcceleration`) | Forces dedicated GPU (NVIDIA/AMD) + D3D11 canvas acceleration in managed browser windows to lower CPU lag. | On (`true`) by default. |
+| **Anti-Detect & Ghost Mouse Jitter** (`ghostMouseJitter`) | Subtle random cursor movements and key timing jitter when active. Sub-settings: `Interval Min - Max` and `Max Pixel Offset`. | Default Interval: **`8000`–`25000` ms**; Max Offset: **`±12` px**. |
+| **Target Game URL Filter** (`targetUrlKeyword`) | Substring used to detect matching game browser tabs for automatic CDP attach. | Default: **`universe.flyff.com/play`**. |
+| **Storage & Data Cleanup** | Inspect disk usage of `System Logs` (`logs/`) and `Screenshots` (`screenshots/`), open folders in Explorer, or clear logs / screenshots / all data permanently. | Includes Refresh size button + confirmation modal before deletion. |
+
+---
+
+## 4. Floating Windows (`Status Overlay` & `PiP Screen`)
+
+### Status Overlay HUD (`launcher/ui/overlay.html`)
+- **Draggable Always-on-Top Bar:** Shows `NodeHotkey`, engine badge (`STOPPED` / `RUNNING` / `PAUSED`), active client status rows, and interactive **Overlay Inputs** (from both `nhk.registerOverlayInput` in Code Mode and `Trigger -> Overlay Input` in Node Mode, plus `Party Buff` slot selectors).
+- **Header Buttons:** Toggle Details (`⌄`) collapses/expands detail rows; Close (`×`) hides the overlay.
+
+### PiP Floating Screen (`launcher/ui/pip.html`)
+- **Draggable Live Monitor:** Lets you watch background game windows while working in other apps.
+- **Screen Tabs Row:** Switch between `ทั้งหมด` (CCTV grid of all running clients) or individual running slot tabs (`1`..`N`).
+- **Header Controls:**
+  - **Opacity (`#btn-opacity`):** Cycle transparency (`100%`, `80%`, `60%`, `40%`).
+  - **Minimize (`-`):** Shrinks PiP into a small floating bubble (`#pip-bubble`); click the bubble to restore.
+  - **Close (`×`):** Closes the PiP window.
+
+---
+
+## 5. Action Node & Luau Code Studio (`Action Node` Tab)
+
+### Top Studio Bar (`public/index.html`)
+| Control | Purpose |
+| :--- | :--- |
+| **PROFILE Multi-Dropdown** | Checkboxes toggle which profiles run simultaneously (`activeProfiles`); clicking a profile loads it for editing. Quick actions: `Current`, `Select All`, `Clear All`. |
+| **Cursor Coordinate HUD** (Crosshair button) | Toggles real-time cursor coordinates overlay (`Screen X,Y`, Window Relative, and `rx,ry` ratio). |
+| **Community Hub** | Browse, search, and install profiles shared by the community. |
+| **+ New Profile** | Opens creation modal where you choose **`Visual Node`** (drag-and-drop blueprint, convertible to Luau later) or **`Luau Code`** (Monaco IDE, one-way mode), optionally copying from an existing profile. |
+| **Actions ▾** | Dropdown menu: `Rename Profile`, `Convert to Luau Code`, `Share to Community`, `Export Profile (.json)`, `Import Profile (.json)`, `Delete Profile`. |
+
+### Visual Node Canvas Controls (`public/js/canvas.js`)
+- **Floating Toolbar:**
+  - Side Drawers: **Action Outliner** (`Ctrl+O`), **Blueprint Variables** (`Ctrl+B`), **Edit History** (`Ctrl+H`, click an entry to restore timeline).
+  - Edit Controls: **Undo** (`Ctrl+Z`), **Redo** (`Ctrl+Y`), **Save Profile** (`Ctrl+S`).
+  - View Controls: **Zoom In** (`+`), **Zoom Out** (`-`), **Reset View** (`1:1`), **Fit to Content** (`F`), **Live Energy Pulses** toggle, **Wire Style** toggle (Curved Bezier / Orthogonal 90°).
+- **Mouse Interactions:**
+  - **Left-Click Drag (Background):** Marquee box selection of multiple nodes.
+  - **Left-Click Drag (Node):** Move single or all selected nodes together.
+  - **Right-Click Drag:** Pan the canvas viewport.
+  - **`Delete` / `Backspace`:** Delete selected nodes.
+- **Bottom Palette Dock:** Click **`+ Add Node`** for the searchable node catalog or use quick-add buttons (`Trigger`, `Repeat Loop`, `Cast Sequencer`, `Single Key`).
+
+### Luau Code Studio Controls
+- **Toolbar:** `Coords` toggle, `Save & Reload (Ctrl+S)`, and `API Explorer` toggle.
+- **Right Sidebar (`nhk.* API Explorer`):** Searchable list of all `nhk.*` SDK functions; click any entry to insert ready-to-use code into the Monaco editor.
+- **Status Bar:** Shows `Luau Sandbox (mlua 0.10)`, `0ms Interrupt Hook: Armed`, clickable syntax/runtime **Problems badge** (`✓ 0 Errors`), and cursor `Ln, Col`.
+
+---
+
+## 6. Common User Q&A Troubleshooting (For AI Helpdesk)
+
+| User Question / Issue | Verified Solution to Give User |
+| :--- | :--- |
+| **"Action Node tab says Bot Engine Offline"** | Click **`Start Bot Engine Now`** on the screen (or click **`เริ่มการทำงาน`** at the bottom-left sidebar) to start the core engine and Studio server. |
+| **"A game browser window went off-screen / missing"** | Go to **`Dashboard` -> click `⚙` on that Client card -> `Browser [WEB]` -> `Reset Position`**, then `Save Settings`. |
+| **"Changed User-Agent or Proxy in Client Settings, why didn't it apply?"** | Close (`×`) that specific client browser window and **`Start`** it again — browser launch flags apply on startup. |
+| **"How do I pause/stop a running macro quickly?"** | Press the **Global Emergency Pause Hotkey** (default: **`END`**, customizable in **`Settings -> Global Emergency Pause Hotkey`**). It halts loops, releases held keys, and resets Node Overlay Toggle switches to `OFF`. |
+| **"I pressed my macro key while the game window wasn't open/connected — why didn't it press keys?"** | Offline client slots safely skip execution (with a warning log) instead of leaking `SendInput` keystrokes into other desktop programs. Target `global` / `0` explicitly only when OS-level input is intended. |
+| **"Closing the launcher window with `×` didn't stop the program"** | Clicking `×` minimizes NHK4 to the **Windows System Tray** to keep automation alive; stop the engine from the sidebar button or exit via the tray icon. |
+| **"I want to switch a Client slot from Browser to a `.exe` desktop game"** | Go to **`Dashboard` -> `⚙` on the Client card -> switch Target Mode to `App Window [APP]` -> click `Pick Window` (or choose from dropdown) -> `Save Settings`**. |

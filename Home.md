@@ -21,13 +21,14 @@ This Wiki is designed to be uploaded to **GitHub / GitHub Wiki** so users and de
 | [05. Overlay Input & Multi-Client](05-Overlay-Input-And-MultiClient.md) | Dynamic Overlay UI controls (`registerOverlayInput`, `onOverlayInput`), window focus, `fakeFocus`, status overlays, Canvas Drawing (`drawRect`, `drawCircle`, `drawLine`, `drawText`, `clearDraw`) |
 | [06. Examples & AI Prompt Templates](06-Examples-And-AI-Prompt-Templates.md) | Ready-to-use Luau script recipes and copy-paste prompts for external AIs |
 | [07. Visual Node Mode & Node Reference](07-Visual-Node-Mode-And-Connections.md) | Blueprint node graph JSON schema, Exec/Data connections, and complete reference of all visual nodes |
+| [08. App UI, Buttons & Settings](08-App-UI-Buttons-And-Settings.md) | Complete inventory of Desktop Launcher tabs, Client Control Matrix, Per-Client Settings (`WEB`/`APP`), System Settings, Status Overlay, PiP, and Studio shortcuts |
 | [AI Context Bundle (Single File)](AI_CONTEXT_BUNDLE.md) | Compact all-in-one reference file you can upload or paste into any AI chat in one shot |
 
 ---
 
 ## How to Use This Wiki with an External AI
 
-1. **Single-file fast method:** Upload or paste [`AI_CONTEXT_BUNDLE.md`](AI_CONTEXT_BUNDLE.md) into ChatGPT / Claude / Gemini, then describe the script or integration you want.
-2. **Deep-dive method:** Attach [`02-Luau-SDK-Reference.md`](02-Luau-SDK-Reference.md) + the relevant topic page (e.g., [`04-Vision-Party-And-Monster-Target.md`](04-Vision-Party-And-Monster-Target.md) or [`03-REST-API-Webhooks-And-Events.md`](03-REST-API-Webhooks-And-Events.md)).
+1. **Single-file fast method:** Upload or paste [`AI_CONTEXT_BUNDLE.md`](AI_CONTEXT_BUNDLE.md) into ChatGPT / Claude / Gemini, then describe the script, workflow, or UI question you want help with.
+2. **Deep-dive method:** Attach [`02-Luau-SDK-Reference.md`](02-Luau-SDK-Reference.md) + the relevant topic page (e.g., [`04-Vision-Party-And-Monster-Target.md`](04-Vision-Party-And-Monster-Target.md), [`03-REST-API-Webhooks-And-Events.md`](03-REST-API-Webhooks-And-Events.md), or [`08-App-UI-Buttons-And-Settings.md`](08-App-UI-Buttons-And-Settings.md) for UI/settings guidance).
 3. **Copy-paste starter prompt:** See [`06-Examples-And-AI-Prompt-Templates.md`](06-Examples-And-AI-Prompt-Templates.md).
 

@@ -42,7 +42,7 @@ NHK4's **Visual Node Mode** (`mode: "node"`) uses an Unreal Engine Blueprint-sty
 ### Pin Types
 1. **Execution Pins (Flow Wires):** Control execution order from left to right.
    - Common input ports: `exec_in` (or `in`, `input`, `trigger_in` — matched case-insensitively).
-   - Common output ports: `exec_out` (or `out`), plus conditional/branch outputs such as `true` / `false`, `on_tick` / `on_complete`, `on_found` / `on_empty`, `online` / `offline`.
+   - Common output ports: `exec_out` (or `out`), `onTrue` / `onFalse` (used by branches and `trigger` with `overlayInputType: "toggle"`), plus conditional/specialized outputs such as `on_tick` / `on_complete`, `on_found` / `on_empty`, `online` / `offline`.
 2. **Data Pins (Value Wires):** Pass runtime values (e.g., `hp_out`, `slot_out`, `name_out`, `count`, `filepath`, `formatted_text`) between nodes or into `variables_map`.
 
 ### Connecting Visual Node Mode ↔ Luau Code Mode
@@ -57,7 +57,12 @@ NHK4's **Visual Node Mode** (`mode: "node"`) uses an Unreal Engine Blueprint-sty
 ### A. Triggers (Entry Points)
 | Node `type` | Description | Key `data` Fields |
 | :--- | :--- | :--- |
-| `trigger` | Entry point fired by keyboard hotkey (including combos like `ALT+1`), mouse button, custom event (`triggerType: "event"`), or inbound webhook (`triggerType: "webhook"`). | `triggerType` (`"keyboard"`, `"mouse"`, `"event"`, `"webhook"`), `triggerValue` (or `triggerKey`) |
+| `trigger` | Entry point fired by keyboard hotkey (including combos like `ALT+1`), mouse button, custom event (`triggerType: "event"`), inbound webhook (`triggerType: "webhook"`), or **Status Overlay Button / Toggle** (`triggerType: "overlay_input"`). | `triggerType` (`"keyboard"`, `"mouse"`, `"event"`, `"webhook"`, `"overlay_input"`), `triggerValue` (hotkey / event name / webhook route / Overlay Label), `overlayInputType` (`"button"` \| `"toggle"`, used when `triggerType === "overlay_input"`) |
+
+> **Trigger Mode & Pin Behavior (`overlay_input`):**
+> - **`overlay_input` + `button`:** Exposes `exec_out` and renders a clickable button on Status Overlay.
+> - **`overlay_input` + `toggle`:** Exposes `exec_out` (fires on every state change) plus **`onTrue`** (ON) and **`onFalse`** (OFF). Automatically resets to `OFF` on Emergency Stop and never writes ghost entries to `variables_map` or `profile.variables`.
+> - **Explicit Label Best Practice:** For `overlay_input`, keep `triggerValue` descriptive and explicit (e.g., `"Quick Buff"`, `"Auto Farm"`). Never auto-fill fake key defaults like `"1"` or `"F1"` as an overlay label.
 
 ---
 

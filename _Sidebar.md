@@ -7,5 +7,6 @@
 * [05. Overlay Input & Multi-Client](05-Overlay-Input-And-MultiClient)
 * [06. Examples & AI Prompts](06-Examples-And-AI-Prompt-Templates)
 * [07. Visual Node Mode & Nodes](07-Visual-Node-Mode-And-Connections)
+* [08. App UI, Buttons & Settings](08-App-UI-Buttons-And-Settings)
 * [AI Context Bundle](AI_CONTEXT_BUNDLE)
 

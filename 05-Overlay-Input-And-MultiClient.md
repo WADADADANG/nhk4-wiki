@@ -19,7 +19,7 @@ nhk.registerOverlayInput({
     end
 })
 ```
-- **Supported `type` values:** `"number"`, `"boolean"` / `"bool"`, `"string"` / `"text"`.
+- **Supported `type` values:** `"button"`, `"number"`, `"boolean"` / `"bool"`, `"string"` / `"text"`.
 - **Persistence:** Values are stored in `engine.variables_map[name]`. If a value already exists in `variables_map`, `registerOverlayInput` preserves it instead of overwriting with `default`.
 - **External Updates:** Can also be updated via HTTP `POST http://127.0.0.1:3088/api/overlay/input` with `{ "name": "heal_threshold", "value": 80 }`.
 
@@ -29,6 +29,24 @@ nhk.onOverlayInput("heal_threshold", function(val)
     -- Called immediately with current value, and whenever user changes it
 end)
 ```
+
+### 1.2 Visual Node Mode Overlay Input Triggers (`triggerType: "overlay_input"`)
+Visual Node Mode (`mode: "node"`) supports placing interactive **Button** (`overlayInputType: "button"`) and **Toggle (ON/OFF)** (`overlayInputType: "toggle"`) controls directly on the **Status Overlay** via the standard `trigger` node (`triggerType: "overlay_input"`, `triggerValue: "<Label>"`).
+
+- **Automatic Lifecycle:** Registers automatically under `__node_trigger_<node.id>` when the profile activates (only if `enabled !== false`) and unregisters cleanly on profile unload/stop (`clear_profile_overlay_inputs`).
+- **Zero Ghost Variables:** Never pollutes `engine.variables_map` and never writes temporary control entries into `profile.variables` on disk.
+- **Button Mode (`overlayInputType: "button"`):** Fires `exec_out` on every click.
+- **Toggle Mode (`overlayInputType: "toggle"`):** Fires `exec_out` on every state change, PLUS `onTrue` when toggled `ON` (`true`) and `onFalse` when toggled `OFF` (`false`).
+- **Emergency Stop Safety:** `emergency_stop_all_actions` automatically resets all active `__node_trigger_*` toggles back to `OFF` (`false`) and syncs the Status Overlay immediately.
+
+### Trigger Selection Decision Guide (When to Recommend Overlay Input vs Hotkeys)
+
+| Trigger Type | Best Used For | Key Advantage / Rule |
+| :--- | :--- | :--- |
+| **Keyboard / Mouse Hotkey** | Rapid combat reflexes, instant macros | Use `home`, `insert`, `delete`, or mouse side buttons `4`/`5`. **Avoid** binding `F1`–`F12` as bot toggle hotkeys (reserved for in-game skill bars). |
+| **Overlay Button** (`overlay_input` + `button`) | One-shot manual actions (Party Buff burst, Emergency recall, Snapshot report) | Avoids running out of keyboard keys or accidentally triggering in-game shortcuts. Fires `exec_out` cleanly on click. |
+| **Overlay Toggle** (`overlay_input` + `toggle`) | Stateful modes/loops (Auto Farm, Auto Heal, Buff Mode) | Displays live `ON`/`OFF` state on Status Overlay, lets you wire separate `onTrue` (start) and `onFalse` (stop) flows, and auto-resets to `OFF` on Emergency Stop. |
+| **Custom Event / Webhook** | Cross-profile orchestration or Stream Deck / external script integration | Triggered programmatically via `emit_event`, `nhk.emitEvent`, or `POST /api/webhook/{route}`. |
 
 ---
 
