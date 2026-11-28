@@ -13,7 +13,7 @@
 | **Action Node** | `#tab-nav-editor` | Embeds the **Action Node & Luau Code Studio**. Badge shows `Studio`. If the Bot Engine is stopped, shows the **Bot Engine Offline** panel with **`Start Bot Engine Now`**. |
 | **Settings** | `#tab-nav-settings` | Opens License Activation, Global Emergency Pause Hotkey, Desktop Overlay HUD, PiP Screen, Hardware/GPU Acceleration, Ghost Mouse Jitter, Target URL Filter, and Storage Cleanup. |
 | **Docs** | `#tab-nav-docs` | Opens the built-in Interactive Node & Luau Documentation (`Wiki`). |
-| **Start / Stop Engine** *(Bottom)* | `#btn-toggle-engine` | Master Engine toggle (`เริ่มการทำงาน` / Start / Stop). Starts or stops the core engine, hotkeys, and active profile loops (`Ctrl`/hotkey engine control). |
+| **Start / Stop Engine** *(Bottom)* | `#btn-toggle-engine` | Master Engine toggle (`Start Engine` / `Stop Engine`). Starts or stops the core engine, hotkeys, and active profile loops (`Ctrl`/hotkey engine control). |
 
 ### Topbar Controls
 - **`Reload`** *(visible in `Action Node` tab)* — Reloads the Studio iframe. Prompts the **Unsaved Changes Warning** modal if edits have not been saved (`Ctrl+S`).
@@ -24,7 +24,7 @@
 
 ### License Guard Gatekeeper (`#license-guard-overlay`)
 - Before activating a License Key (`NHKV4-XXXX-XXXX-XXXX-XXXX`), the main controls remain locked. Paste the key and click **`Activate`** (or go to `Settings -> License Activation & Status`).
-- If a key is temporarily suspended, click **`Refresh Status`** (`ตรวจสอบสถานะล่าสุด`) to re-verify.
+- If a key is temporarily suspended, click **`Refresh Status`** to re-verify.
 
 ---
 
@@ -40,12 +40,12 @@
 | Button | Purpose |
 | :--- | :--- |
 | **Overlay** (`#btn-matrix-overlay`) | Manually toggles the floating **Status Overlay HUD** window. |
-| **จอลอย PiP** (`#btn-matrix-pip`) | Manually toggles the floating **PiP Screen** multi-client monitor window. |
-| **เปิดทุกจอ / Launch All** (`#btn-matrix-launch-all`) | Launches all offline configured client slots sequentially (with a 1.2s stagger between launches). |
-| **ปิดทุกจอ / Stop All** (`#btn-matrix-stop-all`) | Closes all running browser clients or detaches all APP-mode windows. |
+| **PiP Screen** (`#btn-matrix-pip`) | Manually toggles the floating **PiP Screen** multi-client monitor window. |
+| **Launch All** (`#btn-matrix-launch-all`) | Launches all offline configured client slots sequentially (with a 1.2s stagger between launches). |
+| **Stop All** (`#btn-matrix-stop-all`) | Closes all running browser clients or detaches all APP-mode windows. |
 
 ### Per-Client Card Controls (Fixed Slot IDs)
-Client slots keep permanent numbers (`1`, `2`, `3`, ...). Removing an unused slot turns it into an empty placeholder (`เพิ่มจอ {i}`) **without re-indexing other slots**, so existing node targets remain intact.
+Client slots keep permanent numbers (`1`, `2`, `3`, ...). Removing an unused slot turns it into an empty placeholder (`Add Slot {i}`) **without re-indexing other slots**, so existing node targets remain intact.
 - **Mode Badge:** `WEB` (Browser CDP Mode) or `APP` (Win32 Desktop App Mode).
 - **Alias Input (`#c-alias-{i}`):** Inline text box to give the slot a short custom label (press `Enter` or click away to save; also updates browser tab titles in WEB mode).
 - **Settings Gear (`⚙`):** Opens **Client Individual Settings** for that specific slot.
@@ -54,9 +54,9 @@ Client slots keep permanent numbers (`1`, `2`, `3`, ...). Removing an unused slo
   - When offline: **`Start`** launches that slot's browser.
   - When running: **`Pause`** / **`Resume`** toggles `disabledClients` for that slot without closing the window; **`×`** closes that browser window.
 - **Action Buttons (`APP` Mode):**
-  - When detached: **`Attach`** (`เชื่อมต่อ`) binds the selected Win32 window.
-  - When attached: **`Detach`** (`ยกเลิกเชื่อมต่อ`) disconnects NHK4 without closing the target desktop program.
-- **Trailing Card (`เพิ่มจอใหม่ (จอ N+1)`):** Adds the next sequential client slot dynamically.
+  - When detached: **`Attach`** binds the selected Win32 window.
+  - When attached: **`Detach`** disconnects NHK4 without closing the target desktop program.
+- **Trailing Card (`Add New Slot (Slot N+1)`):** Adds the next sequential client slot dynamically.
 
 ### Client Individual Settings Modal (`⚙` on a Client Card)
 1. **Target Mode Switch:** Choose **`Browser [WEB]`** (CDP background web automation) or **`App Window [APP]`** (Win32 desktop program / `.exe`).
@@ -74,8 +74,8 @@ Client slots keep permanent numbers (`1`, `2`, `3`, ...). Removing an unused slo
 
 ### Console Output & Real-time Logs
 - **Search (`#log-search-input`):** Filter live log lines by keyword.
-- **Filter Pills:** `ทั้งหมด` (All), `Action`, `Message Log`, `System`, `Error`, `Warning`.
-- **Actions:** `Auto-scroll` toggle and `ล้าง` (Clear terminal display). Footer shows daily folder (`logs/YYYY-MM-DD/`) and total line count.
+- **Filter Pills:** `All`, `Action`, `Message Log`, `System`, `Error`, `Warning`.
+- **Actions:** `Auto-scroll` toggle and `Clear` (clears terminal display). Footer shows daily folder (`logs/YYYY-MM-DD/`) and total line count.
 
 ---
 
@@ -102,7 +102,7 @@ Client slots keep permanent numbers (`1`, `2`, `3`, ...). Removing an unused slo
 
 ### PiP Floating Screen (`launcher/ui/pip.html`)
 - **Draggable Live Monitor:** Lets you watch background game windows while working in other apps.
-- **Screen Tabs Row:** Switch between `ทั้งหมด` (CCTV grid of all running clients) or individual running slot tabs (`1`..`N`).
+- **Screen Tabs Row:** Switch between `All` (CCTV grid of all running clients) or individual running slot tabs (`1`..`N`).
 - **Header Controls:**
   - **Opacity (`#btn-opacity`):** Cycle transparency (`100%`, `80%`, `60%`, `40%`).
   - **Minimize (`-`):** Shrinks PiP into a small floating bubble (`#pip-bubble`); click the bubble to restore.
@@ -144,7 +144,7 @@ Client slots keep permanent numbers (`1`, `2`, `3`, ...). Removing an unused slo
 
 | User Question / Issue | Verified Solution to Give User |
 | :--- | :--- |
-| **"Action Node tab says Bot Engine Offline"** | Click **`Start Bot Engine Now`** on the screen (or click **`เริ่มการทำงาน`** at the bottom-left sidebar) to start the core engine and Studio server. |
+| **"Action Node tab says Bot Engine Offline"** | Click **`Start Bot Engine Now`** on the screen (or click **`Start Engine`** at the bottom-left sidebar) to start the core engine and Studio server. |
 | **"A game browser window went off-screen / missing"** | Go to **`Dashboard` -> click `⚙` on that Client card -> `Browser [WEB]` -> `Reset Position`**, then `Save Settings`. |
 | **"Changed User-Agent or Proxy in Client Settings, why didn't it apply?"** | Close (`×`) that specific client browser window and **`Start`** it again — browser launch flags apply on startup. |
 | **"How do I pause/stop a running macro quickly?"** | Press the **Global Emergency Pause Hotkey** (default: **`END`**, customizable in **`Settings -> Global Emergency Pause Hotkey`**). It halts loops, releases held keys, and resets Node Overlay Toggle switches to `OFF`. |

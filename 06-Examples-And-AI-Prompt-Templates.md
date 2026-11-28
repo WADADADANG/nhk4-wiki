@@ -339,5 +339,5 @@ end)
 > 4. Answer step-by-step clearly in the user's language (Thai or English) with short, practical navigation paths.
 >
 > **User Question:**
-> [Paste user's question here, e.g., "เปิด Status Overlay ตรงไหน?", "เปลี่ยนปุ่มหยุดฉุกเฉิน END ที่ไหน?", "จะเชื่อมกับเกม .exe บน Windows ต้องกดยังไง?"]
+> [Paste user's question here, e.g., "Where do I enable Status Overlay?", "How do I change the END emergency pause key?", "How do I attach a Windows .exe game window?"]
 
