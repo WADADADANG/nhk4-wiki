@@ -21,7 +21,7 @@
 - `nhk.onEvent({ event, callback })` — Listen for internal cross-profile events (uppercase normalized). `callback(payload)`.
 - `nhk.emitEvent({ event, payload, silent })` *(alias `emit`)* — Broadcast event to all active Luau & Visual Node profiles.
 - `nhk.onWebhook({ route, callback })` — Listen for HTTP `GET/POST /api/webhook/{route}`. `callback(payload)`.
-- `nhk.registerOverlayInput({ name, text, type, default, min, max, step, client, onChange })` *(alias `registerInput`)* — `type`: `"button" | "number" | "boolean" | "string"`. Syncs with `variables_map`.
+- `nhk.registerOverlayInput({ name, text, type, default, min, max, step, client, group?, order?, onChange })` *(alias `registerInput`)* — `type`: `"button" | "number" | "boolean" | "string"`. Optional `group` & `order` organize collapsible cross-profile groups on Status Overlay. Syncs with `variables_map`.
 - `nhk.onOverlayInput({ name, callback })` *(alias `onInput`)* — Fires immediately with current value + on change.
 
 ### Input & Mouse
@@ -63,12 +63,12 @@
 - `nhk.partyHeal({ client, threshold, key, region, clickTarget, showOverlay, delayAfterClick, silent })` -> `bool`
 - `nhk.partyBuffNext({ client, key, region, silent })` -> `bool`
 - `nhk.selectPartySlot({ client, slot, region, overlay, delay, silent })` -> `number` (`slot 1..8` or `0`)
-- `nhk.scanMonsters({ client, name, priority, offsetY, maxDistance, minScore, skipCenter, skipPlayers, overlay, quality, silent })` -> `{ count, aggroCount, passiveCount, hasTarget, targetHp, isMonsterTarget, best, monsters }` *(Real Windows OCR name verification cached 15s per `trackId`, with event-driven full-viewport lossless PNG cropped in Rust RAM for uncached Red Aggro nameplates — zero WebGL flicker)*
-- `nhk.scanMonstersStream(...)` — Same as `scanMonsters` using RAM stream (`<10ms`, includes `latencyMs`).
+- `nhk.scanMonsters({ client, name, priority, offsetY, maxDistance, minScore, skipCenter, skipPlayers, overlay, quality, silent })` -> `{ count, aggroCount, passiveCount, hasTarget, targetHp, isMonsterTarget, frameWidth, frameHeight, centerX, centerY, best, monsters }` *(Real Windows OCR name verification cached 15s per `trackId`, with event-driven full-viewport lossless PNG cropped in Rust RAM for uncached Red Aggro nameplates — zero WebGL flicker)*
+- `nhk.scanMonstersStream({ ..., fresh?, maxFrameAgeMs?, storeFrame? })` — Same as `scanMonsters` using RAM stream (`<10ms`, includes `latencyMs`, plus `frameId` when `storeFrame = true`).
 - `nhk.targetMonster({ client, name, attackKey, priority, offsetY, maxDistance, minScore, skipCenter, skipPlayers, click, delayAfterClick, overlay, silent })` -> `{ found, success, count, aggroCount, passiveCount, hasTarget, targetHp, name, x, y, clickX, clickY, isAggro, distance, dist, score, trackId, id }`
 - `nhk.findMonsterBody({ client, mob | x, y, width, height, padX?, offsetY?, scanHeight?, motionWeight?, useMotion?, maskPlayer?, maxCandidates?, overlay?, overlayDurationMs?, quality?, silent? })` -> `{ found, clickX, clickY, areaPixels, coreDepth, confidence, latencyMs, bodyBox, roiBox, candidates }`
 - `nhk.findMonsterBodies(client, mobsList, opts?)` -> `bodyResult[]` *(Batch body detection from 1 frame capture)*
-- `nhk.isMonsterHovered({ client, mob | x, y, width, height, padX?, offsetY?, scanHeight?, minPixels?, fresh?, maxFrameAgeMs?, quality?, silent? })` -> `{ hovered, outlinePixels, latencyMs, box }`
+- `nhk.isMonsterHovered({ client, mob | x, y, width, height, padX?, offsetY?, scanHeight?, minPixels?, baselineFrameId?, fresh?, maxFrameAgeMs?, quality?, silent? })` -> `{ hovered, outlinePixels, diffMode, latencyMs, box }`
 - `nhk.getTarget({ client, log, overlay, quality })` / `nhk.getTargetStream({ client, log, overlay })` -> `{ hasTarget, className, hp, isDead, isMonster, hasNumbers, hasMpBar, circleType, scale, hasGoldX, x, y, width, latencyMs }`
 - `nhk.scanCharStatus({ client, position?, scale?, minScale?, maxScale?, region?, ocr?, ocrLang?, autoHideNumbers?, useStream?, overlay?, guide?, overlayDurationMs?, quality?, silent? })` / `nhk.scanCharStatusStream(...)` -> `{ found, zone, scale, confidence, hp, mp, fp, exp, name?, level?, titleText?, expExact?, expText?, hasBarNumbers, barTextPixels, toggledNumberClicks, latencyMs, box, titleBox, guideRect, searchRect, portrait, bars }`
 - `nhk.setMapAnchor({ client, name?, region?, overlay?, overlayDurationMs?, quality?, silent? })` | `nhk.getMapDrift({ client, name?, region?, maxShift?, overlay?, overlayDurationMs?, quality?, silent? })` -> `{ ok, dx, dy, distance, returnAngle, confidence, monsterCount, monsterDots, cx, cy, radius, outerRadius, headingDeg?, turnDelta?, nearestMonsterAngle?, densestMonsterAngle?, latencyMs }` | `nhk.clearMapAnchor(client, name?)`
@@ -81,10 +81,10 @@
 - `nhk.countColor({ frameId|client, color, tolerance?, region?, step? })` -> `{ count, total, ratio, percent, minX?, minY?, maxX?, maxY? }`
 - `nhk.findRowBar({ frameId|client, region, color, tolerance? })` -> `{ percent, fillWidth, totalWidth, x, y }`
 - `nhk.compareRegion({ frameId1, frameId2, region?, threshold?, step? })` -> `{ changed, diffCount, total, diffRatio, percent }`
-- `nhk.findImage({ frameId|client, image, threshold?, region?, step?, mode? })` -> `{ found, x, y, confidence, width, height }` *(Supports local path, `http(s)://` URL with startup preload + RAM/disk cache, and `data:image/...;base64,...`)*
+- `nhk.findImage({ frameId|client, image, threshold?, region?, step?, mode? })` -> `{ found, x, y, confidence, width, height }` *(Supports local path with automatic path+mtime RAM cache, `http(s)://` URL with startup preload + RAM/disk cache, and `data:image/...;base64,...`)*
 - `nhk.ocrRegion({ frameId|client, region?, lang? })` -> `{ text, lines }` *(Windows Native OCR)*
-- **Custom HTML/CSS/JS Overlays:** `nhk.createOverlay(id, htmlOrOpts)` | `nhk.sendOverlay(id, event, data?)` | `nhk.closeOverlay(id)` | `nhk.onOverlayMessage(id, callback)` *(2-way `window.nhkOverlay` bridge)*
-- **Canvas Drawing Overlays:** `nhk.drawRect({ client, x, y, w, h, color?, thickness?, fill?, label?, durationMs?, id? })` | `nhk.drawCircle({ client, x, y, r, color?, thickness?, fill?, label?, durationMs?, id? })` | `nhk.drawLine({ client, x1, y1, x2, y2, color?, thickness?, durationMs?, id? })` | `nhk.drawText({ client, x, y, text, color?, size?, bg?, durationMs?, id? })` | `nhk.clearDraw(client, id?)`
+- **Custom HTML/CSS/JS Overlays:** `nhk.createOverlay(id, htmlOrOpts)` (`clickThrough?`, `focusable?` [no-activate on `false`], `physical?` [OS px], `reload?`, `css?`, `js?`, `width?`, `height?`, `x?`, `y?`, `transparent?`, `alwaysOnTop?`) | `nhk.sendOverlay(id, event, data?)` | `nhk.closeOverlay(id)` | `nhk.onOverlayMessage(id, callback)` *(2-way `window.nhkOverlay` bridge; ideal for click-through overlays over `[APP]` windows)*
+- **Canvas Drawing Overlays (`[WEB]`):** `nhk.drawRect({ client, x, y, w, h, color?, thickness?, fill?, label?, dashed?, durationMs?, id? })` | `nhk.drawCircle({ client, x, y, r, color?, thickness?, fill?, label?, dashed?, durationMs?, id? })` | `nhk.drawLine({ client, x1, y1, x2, y2, color?, thickness?, dashed?, durationMs?, id? })` | `nhk.drawText({ client, x, y, text, color?, size?, bg?, durationMs?, id? })` | `nhk.drawBatch({ client, clear?, visible?, items }) -> number` | `nhk.setDrawVisible(client, visible) -> bool` | `nhk.clearDraw(client, id?)`
 
 ### Web DOM, Network & WASM (`web_dom`)
 *(Note: `web*` targets HTML DOM on normal websites; use Vision Primitives or Opt-In WASM for `<canvas>`/`WebGL` games. `netStart` and `wasmEnable` are opt-in with zero browser-startup footprint.)*

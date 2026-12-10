@@ -14,12 +14,15 @@ nhk.registerOverlayInput({
     max = 95,
     step = 5,
     client = 2,
+    group = "Healer",
+    order = 1,
     onChange = function(val)
         nhk.log("info", "Heal threshold updated to " .. tostring(val))
     end
 })
 ```
-- **Supported `type` values:** `"button"`, `"number"`, `"boolean"` / `"bool"`, `"string"` / `"text"`.
+- **Supported `type` values:** `"button"`/`"btn"`, `"number"`, `"boolean"` / `"bool"`, `"string"` / `"text"`.
+- **Grouping & Ordering:** Pass `group` (e.g. `"Smart Hunt"`, `"Boost Clicker"`) to group controls from multiple profiles into one collapsible section on the Status Overlay, sorted by numeric `order` (ascending) then `name`.
 - **Persistence:** Values are stored in `engine.variables_map[name]`. If a value already exists in `variables_map`, `registerOverlayInput` preserves it instead of overwriting with `default`.
 - **External Updates:** Can also be updated via HTTP `POST http://127.0.0.1:3088/api/overlay/input` with `{ "name": "heal_threshold", "value": 80 }`.
 
@@ -90,16 +93,20 @@ nhk.restoreFocus(prev)
 
 ---
 
-## 4. In-Game Canvas Debug Drawing Overlay (`web/draw.rs`)
-Draw lightweight non-blocking vector shapes directly on top of a client viewport (click-through, auto-expiring via `durationMs`, or persistent by `id`).
-- **`nhk.drawRect({ client, x, y, w|width, h|height, color?, thickness?, fill?, label?, durationMs?, id? })`** -> `boolean`
-- **`nhk.drawCircle({ client, x, y, r|radius, color?, thickness?, fill?, label?, durationMs?, id? })`** -> `boolean`
-- **`nhk.drawLine({ client, x1, y1, x2, y2, color?, thickness?, durationMs?, id? })`** -> `boolean`
+## 4. In-Game Canvas Debug Drawing Overlay (`web/draw.rs`) & Desktop App Overlays (`custom_overlay.rs`)
+Draw lightweight non-blocking vector shapes directly on top of a `[WEB]` client viewport (click-through, auto-expiring via `durationMs`, or persistent by `id` when `durationMs = 0`):
+- **`nhk.drawRect({ client, x, y, w|width, h|height, color?, thickness?, fill?, label?, dashed?, durationMs?, id? })`** -> `boolean`
+- **`nhk.drawCircle({ client, x, y, r|radius, color?, thickness?, fill?, label?, dashed?, durationMs?, id? })`** -> `boolean`
+- **`nhk.drawLine({ client, x1, y1, x2, y2, color?, thickness?, dashed?, durationMs?, id? })`** -> `boolean`
 - **`nhk.drawText({ client, x, y, text, color?, size?, bg?, durationMs?, id? })`** -> `boolean`
+- **`nhk.drawBatch({ client, clear?, visible?, items: [{ kind, ... }] })`** -> `number` *(Draws multiple `"rect"` / `"circle"` / `"line"` / `"text"` shapes in one CDP call)*
+- **`nhk.setDrawVisible(client, visible)`** or **`nhk.setDrawVisible({ client, visible })`** -> `boolean` *(Toggles canvas visibility without clearing stored items)*
 - **`nhk.clearDraw(client, [id])`** or **`nhk.clearDraw({ client, id? })`** -> `boolean` *(Omit `id` to clear all shapes on that client)*
 
 ```lua
 nhk.drawRect({ client = 1, id = "mob_box", x = 770, y = 677, w = 80, h = 10, color = "#22c55e", label = "Small Samoset", durationMs = 2000 })
 nhk.drawCircle({ client = 1, id = "click_pt", x = 810, y = 720, r = 8, color = "#38bdf8", durationMs = 2000 })
 ```
+
+> **Drawing Overlays over Native Windows (`[APP]` HWND) Games:** `nhk.drawRect`/`drawBatch` target browser CDP viewports (`[WEB]`). To draw click-through highlight boxes over native Windows apps (e.g., Roblox), use `nhk.createOverlay({ id, x, y, width, height, html, css, js, transparent = true, alwaysOnTop = true, clickThrough = true, focusable = false, physical = true })` paired with `nhk.sendOverlay(...)` and `nhk.closeOverlay(id)`.
 

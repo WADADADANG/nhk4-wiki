@@ -65,10 +65,15 @@ Scans visible monster nameplates on screen. When `name` is provided (non-empty a
   - `skipPlayers` (or `excludePlayers`, `ignorePlayers`, bool, default `true` — filters player/guild nameplates)
   - `overlay` (or `showOverlay`, default `true`)
   - `quality` (number `20..100`, default `65`)
+  - `fresh` (bool, default `false`, `scanMonstersStream` only — bypass RAM cache for a live post-action frame)
+  - `maxFrameAgeMs` (or `maxAgeMs`, number, `scanMonstersStream` only — rejects stale RAM frames older than threshold)
+  - `storeFrame` (bool, default `false`, `scanMonstersStream` only — stores the scanned frame in RAM `FramePool` and returns `frameId` for before/after hover diff)
   - `silent` (bool)
 - **Returns Table:**
   - `count`, `aggroCount`, `passiveCount`
   - `hasTarget` (boolean), `targetHp` (number), `isMonsterTarget` (boolean)
+  - `frameWidth`, `frameHeight`, `centerX`, `centerY` (numbers, viewport/frame dimensions)
+  - `frameId` (string | nil, on `scanMonstersStream` when `storeFrame = true`)
   - `latencyMs` (number, on `scanMonstersStream`)
   - `best` (table | nil): Best matching monster `{ index, name, x, y, width, height, clickX, clickY, isAggro, distance, dist, score, pixelCount, trackId, id }`
   - `monsters` (array of monster tables)
@@ -89,14 +94,15 @@ Finds the actual clickable 3D monster body beneath a detected nameplate (using p
 - **`findMonsterBodies(client, mobsList, opts?)`:** Processes an entire array of monsters from **one single frame capture** and returns an array of body result tables.
 
 ### `nhk.isMonsterHovered(opts)` *(Feature: `hover_scan`)*
-Detects the bright hover selection outline around a monster after `nhk.mouseMove(...)` before committing to a left click.
+Detects the hover selection outline around a monster after `nhk.mouseMove(...)` before committing to a left click. Supports both single-frame outline detection and **Before/After Frame Diff** (`baselineFrameId`) for reliable detection on any mob/terrain background.
 - **Params:**
   - `client` (number), plus `mob` (monster table) OR `x, y, width, height`
   - `padX` (default `25`), `offsetY` (default `6`), `scanHeight` (or `bodyHeight`, default `110`), `minPixels` (default `25`)
+  - `baselineFrameId` (or `beforeFrameId`, string, optional — compares the current frame against a pre-`mouseMove` frame such as `scan.frameId` in Rust RAM)
   - `fresh` (bool, default `false` — set `true` to bypass RAM stream and force a fresh post-move capture)
   - `maxFrameAgeMs` (`10..500`, default `60` — rejects stale pre-`mouseMove` stream frames)
   - `quality` (default `85`), `silent` (bool)
-- **Returns:** `{ hovered, outlinePixels, latencyMs, box = { x, y, width, height } }`
+- **Returns:** `{ hovered, outlinePixels, diffMode, latencyMs, box = { x, y, width, height } }`
 
 ---
 
@@ -202,7 +208,7 @@ Use these **atomic primitives** to build custom scanners for **any game, UI, or 
 ### Template Matching (`template.rs`) *(Feature: `vision_primitives`)*
 - **`nhk.findImage({ frameId? | client? | monitor? | hwnd?, image, threshold?, region?, step?, mode? })` -> `{ found, x, y, confidence, width, height } | nil`**
   Searches for a `.png`/`.jpg` template image using raw-slice RGB SAD matching. Supports transparent PNG masks (`alpha >= 128`), `threshold` (`0.0..1.0`, default `0.88`), and `image` sources:
-  - **Local path:** Full or relative file path (supports `%ENV_VAR%` / `~`).
+  - **Local path:** Full or relative file path (supports `%ENV_VAR%` / `~`). Automatically cached in RAM (keyed by resolved path + file modified timestamp) after first read so 1-second scan loops incur zero disk decode overhead.
   - **HTTP/HTTPS URL (`http://` / `https://`):** Automatically background-preloaded when the `.luau` profile loads, deduplicated in-flight, and cached in both RAM (`0ms` reuse) and disk (`%LOCALAPPDATA%\NHK4\cache\templates\`).
   - **Base64 Data URI (`data:image/...;base64,...`):** Lossless embedded image decoded once and cached in RAM.
   - `mode = "fast"` *(default)*: 16-point fast-reject pre-check + coarse stride + local 1px refinement around the best match.

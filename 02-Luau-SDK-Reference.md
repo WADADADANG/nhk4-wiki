@@ -31,7 +31,7 @@ Registers an inbound HTTP webhook listener at `GET/POST http://127.0.0.1:3088/ap
 
 ### `nhk.registerOverlayInput(opts)` *(Alias: `nhk.registerInput`)*
 Registers a live UI control in the NHK4 Overlay panel and syncs its value to `variables_map`.
-- **Params:** `name` (or `ref`, `id`), `text` (or `label`, `title`), `type` (`"number"`, `"boolean"`/`"bool"`, `"string"`/`"text"`), `default` (or `defaultValue`), `min`, `max`, `step`, `client` (or `slot`), `onChange` (or `callback`, optional `function(newValue)`)
+- **Params:** `name` (or `ref`, `id`), `text` (or `label`, `title`), `type` (`"button"`/`"btn"`, `"number"`, `"boolean"`/`"bool"`, `"string"`/`"text"`), `default` (or `defaultValue`), `min`, `max`, `step`, `client` (or `slot`), `group` (optional collapsible cross-profile group name), `order` (optional integer sort priority within group), `onChange` (or `callback`, optional `function(newValue)`)
 - **Returns:** `boolean` (`true`)
 
 ### `nhk.onOverlayInput(opts | name, callback)` *(Alias: `nhk.onInput`)*
@@ -212,9 +212,12 @@ Supports **100% user-specified paths** (e.g. `"D:/Data/out.json"`, `"C:/Users/%U
 - `nhk.readJson({ path })` -> `table | any | nil`
 
 ### Custom HTML/CSS/JS Overlays (`custom_overlay.rs`)
-Creates independent floating overlay windows with 2-way Luau ↔ HTML/JS messaging. Multiple overlays can run simultaneously with unique `id`s and are automatically closed when the script stops.
-- `nhk.createOverlay(id, htmlOrOpts)` -> `boolean`
-  `htmlOrOpts` can be a raw HTML string or `{ html?, url?, title?, width?, height?, x?, y?, transparent?, alwaysOnTop?, clickThrough? }`.
+Creates independent floating desktop overlay windows with 2-way Luau ↔ HTML/JS messaging. Multiple overlays can run simultaneously with unique `id`s and are automatically closed when the script stops. Ideal for HUDs or click-through highlight boxes on native `[APP]` windows.
+- `nhk.createOverlay(id, htmlOrOpts)` or `nhk.createOverlay({ id, html, css?, js?, title?, width?, height?, x?, y?, transparent?, alwaysOnTop?, clickThrough?, focusable?, physical?, reload? })` -> `boolean`
+  - `clickThrough` (alias `ignoreCursorEvents`, default `false`): Enables cursor pass-through so mouse clicks reach the underlying game window.
+  - `focusable` (default `true`): Set `false` to show with `WS_EX_NOACTIVATE` + `SW_SHOWNOACTIVATE` on Windows without stealing focus.
+  - `physical` (default `false`): Set `true` to apply `x`, `y`, `width`, `height` in physical screen pixels matching `getWindowInfo` / `findImage`.
+  - `reload` (optional bool): Automatically skips `location.reload()` when updating bounds of an existing overlay whose `html`/`css`/`js`/`transparent` did not change (pass `true` to force reload).
 - `nhk.sendOverlay(id, event, data?)` -> `boolean`
   Pushes `{ id, event, data }` to the overlay page (handled in JS via `window.nhkOverlay.onMessage(fn)` or `window.addEventListener('message', ...)`).
 - `nhk.closeOverlay(id)` -> `boolean`
@@ -251,10 +254,13 @@ See **[04. Vision, Party & Monster Target](04-Vision-Party-And-Monster-Target.md
   Navigates the client browser tab to `url` (`http://` or `https://`) via CDP `Page.navigate`.
 
 ### Web Canvas Draw Overlay (`web/draw.rs`)
-Click-through `<canvas>` overlay (`pointer-events: none`) inside the client browser viewport using exact viewport coordinates (`durationMs` defaults to `1500`, pass `0` for persistent):
-- `nhk.drawRect({ client, x, y, w, h, color?, thickness?, fill?, label?, durationMs?, id? })` -> `boolean`
-- `nhk.drawLine({ client, x1, y1, x2, y2, color?, thickness?, durationMs?, id? })` -> `boolean`
+Click-through `<canvas>` overlay (`pointer-events: none`) inside a `[WEB]` client browser viewport using exact viewport coordinates (`durationMs` defaults to `1500`, pass `0` for persistent):
+- `nhk.drawRect({ client, x, y, w|width, h|height, color?, thickness?, fill?, label?, dashed?, durationMs?, id? })` -> `boolean`
+- `nhk.drawCircle({ client, x, y, r|radius, color?, thickness?, fill?, label?, dashed?, durationMs?, id? })` -> `boolean`
+- `nhk.drawLine({ client, x1, y1, x2, y2, color?, thickness?, dashed?, durationMs?, id? })` -> `boolean`
 - `nhk.drawText({ client, x, y, text, color?, size?, bg?, durationMs?, id? })` -> `boolean`
+- `nhk.drawBatch({ client, clear?, visible?, items: [{ kind, ... }] })` -> `number` (draws multiple `"rect"` / `"circle"` / `"line"` / `"text"` shapes in a single CDP round-trip and returns rendered item count)
+- `nhk.setDrawVisible(client, visible)` or `nhk.setDrawVisible({ client, visible })` -> `boolean` (toggles canvas visibility without clearing existing shapes)
 - `nhk.clearDraw(client, id?)` -> `boolean`
 
 ### Opt-In CDP WebSocket / Network Capture (`web/network.rs`)

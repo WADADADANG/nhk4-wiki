@@ -18,7 +18,7 @@
 ### Topbar Controls
 - **`Reload`** *(visible in `Action Node` tab)* — Reloads the Studio iframe. Prompts the **Unsaved Changes Warning** modal if edits have not been saved (`Ctrl+S`).
 - **`Logs`** — Opens the daily `logs/` folder in Windows Explorer.
-- **`Update`** — Checks for updates and opens the System Update modal (`Download & Update Now`).
+- **`Update`** — Checks for updates and opens the System Update modal (always auto-updates on startup if a newer version exists; live Level 1 optional / Level 2 mandatory alerts support an on-demand **`Translate`** button in the modal).
 - **`TH` / `EN`** — Switches Launcher UI language between Thai and English.
 - **Window Controls (`_`, `□`, `×`):** Minimize, Maximize, and Close (`×` hides NHK4 to the **Windows System Tray** without killing background automation unless stopped).
 
@@ -97,7 +97,9 @@ Client slots keep permanent numbers (`1`, `2`, `3`, ...). Removing an unused slo
 ## 4. Floating Windows (`Status Overlay` & `PiP Screen`)
 
 ### Status Overlay HUD (`launcher/ui/overlay.html`)
-- **Draggable Always-on-Top Bar:** Shows `NodeHotkey`, engine badge (`STOPPED` / `RUNNING` / `PAUSED`), active client status rows, and interactive **Overlay Inputs** (from both `nhk.registerOverlayInput` in Code Mode and `Trigger -> Overlay Input` in Node Mode, plus `Party Buff` slot selectors).
+- **Draggable Always-on-Top Bar:** Shows `NodeHotkey`, engine badge (`STOPPED` / `RUNNING` / `PAUSED`), and **two independent collapsible sections**:
+  - **`Clients`**: Active client status rows (hidden/collapsed separately from inputs).
+  - **`Inputs`**: Interactive **Overlay Inputs** (from `nhk.registerOverlayInput` in Code Mode and `Trigger -> Overlay Input` / `Party Buff` in Node Mode), automatically organized into **collapsible cross-profile groups** via `Overlay Group` (`group`) and sorted by numeric `Order` (`order`).
 - **Header Buttons:** Toggle Details (`⌄`) collapses/expands detail rows; Close (`×`) hides the overlay.
 
 ### PiP Floating Screen (`launcher/ui/pip.html`)
