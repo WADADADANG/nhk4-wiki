@@ -97,22 +97,30 @@ Different client types process mouse and keyboard inputs completely differently:
 
 ---
 
-## 3. AI Studio: Datasets, YOLO-Seg, Training & SAHI `scanMode`
+## 3. AI Studio: Assets, Datasets, YOLO-Seg, Training & SAHI `scanMode`
 
 ### Key Architecture Facts (Zero Guessing)
+- **Unified `Assets & Runtimes` Workflow:**
+  - Install **ONNX Runtime DirectML**, **Training Runtimes** (`DirectML`, `CUDA`, `ROCm`, `CPU`), **Decision AI ML Pack**, and **YOLO Base Weights** from the **Assets** sidebar tab first.
+  - Then in **AI Studio → Training**, choose the installed runtime and click **Check devices** (Probe) to verify GPU convolution & gradient before starting a run. Use **Training History** (`History` popup) to compare metrics, reload settings, open output folders, or jump straight to **Live Test Detection**.
+- **Training Preset vs Real-Time Inference Speed (`.onnx`):**
+  - **Epochs** and **Batch Size** affect **training duration & model quality only** — they do **not** slow down the exported `.onnx` model at runtime.
+  - **Image Size (`imgsz`, e.g. `640` vs `960` vs `1280`)** IS baked into the exported `.onnx` input tensor: higher `imgsz` detects smaller/distant objects more accurately, but increases real-time inference latency (roughly quadratic with pixel area).
 - **Export `JPG 1280` vs Local Training `Image Size`:**
   - The `JPG 1280` / `JPG Full` / `Original` dropdown in **Datasets -> Export YOLO .zip** ONLY compresses exported `.zip` archives (for smaller uploads to Google Colab or team sharing).
-  - The built-in **Training** tab (`trainer/train.py`) ALWAYS copies **original lossless images** from your dataset and lets Ultralytics YOLO automatically letterbox-resize to your selected **Image Size** (`imgsz`, e.g., `320`, `640`, `960`, `1280`) and **Training Preset**.
+  - The built-in **Training** tab (`trainer/train.py`) ALWAYS copies **original lossless images** from your dataset and lets Ultralytics YOLO automatically letterbox-resize to your selected **Image Size** (`imgsz`) and **Training Preset**.
 - **Dataset Safety Features:**
   - **Single Auto-Label Button (Preview First):** Opens a modal to pick model, confidence, and Merge/Replace mode, select images, and preview Boxes + YOLO-Seg Polygons live before accepting per-image or batch (`Accept All`). Nothing is written to disk until you confirm.
+  - **Selective Dataset Clone:** Clone a subset of images and/or classes into a brand-new dataset (auto-remapping class IDs cleanly) to run focused experiments without touching your master dataset.
   - **Per-Class Eye Toggle:** Temporarily hide/show overlapping classes on the canvas (`hiddenClassIds`) so you can annotate layered objects without accidentally dragging background polygons.
   - **Safe Class Operations:** Renaming updates metadata without breaking labels; Safe Delete warns with affected image names/indices, deletes deleted-class marks cleanly, and shifts higher `class_id`s down by 1 so other classes never corrupt.
   - **Team Transfer & Sync:** Export/Import `.zip` (supports NHK4 & Roboflow `.zip` with automatic class-name remapping & SHA-256 deduplication) plus multi-select Copy/Move across datasets.
 
-### Advisory: YOLO-Seg Annotation & `nhk.aiDetect`
+### Advisory: YOLO-Seg Annotation, DirectML VRAM & `nhk.aiDetect`
 - **Pros:** YOLO-Seg polygons/brush accurately fit angled platforms, machines, and irregular 3D props; SAHI `scanMode` (`"balanced"` = 2x2, `"accurate"` = 3x3, `"ultra"` = 4x4 tiles) detects tiny distant objects cleanly.
-- **Cons:** Larger `scanMode` grids increase latency linearly (up to 4–16 passes vs `"fast"` single pass); YOLO-Seg mask output resolution is coarser than raw pixels.
+- **Cons:** Larger `scanMode` grids increase latency linearly (up to 4–16 passes vs `"fast"` single pass); YOLO-Seg mask output resolution is coarser than raw pixels; DirectML `-seg` training uses higher VRAM than CUDA.
 - **Cautions:**
+  - **DirectML VRAM OOM (`RuntimeError: unknown error`):** On 8 GB VRAM GPUs (e.g. AMD RX 6600 XT), training `-seg` models at `1280px` can fail immediately with `RuntimeError: unknown error` even at `batch = 2`. Use `imgsz = 640..960` (`Balanced` / `Accurate`) for local DirectML `-seg`, or train `1280px` on NVIDIA CUDA / Google Colab.
   - 50 diverse angles/distances/lighting states at ~95% outline accuracy beats 10 pixel-perfect images.
   - If your dataset mixes Box and Polygon labels, always select **Task = `Segment (Mask)`** in Training.
   - Check `det.polygon` (`{ { x = ..., y = ... }, ... }`) when using `-seg` models; note `nhk.aiDetect` returns an **array table directly** (`local dets = nhk.aiDetect(...); #dets`).

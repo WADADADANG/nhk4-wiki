@@ -2,10 +2,12 @@
 
 ## Local YOLO training
 
-Open **AI Studio → Training**. Select a runtime and install it on demand. On subsequent visits select the runtime and click **Check devices**. Choose the probed device explicitly. Use CUDA for compatible NVIDIA GPUs, ROCm for supported AMD GPUs with the default WSL2 Ubuntu distribution prepared with ROCm and python3-venv, or CPU. On Windows x64 the experimental DirectML option runs the network forward and backward on the GPU with CPU loss, optimizer and validation. The GPU probe checks a convolution and gradient, not full model compatibility. The installer needs network access for packages and first-use model weights. Training uses local files.
+Install a Training Runtime (`DirectML + CPU`, `NVIDIA CUDA`, `AMD ROCm / WSL2`, or `CPU`) from the **Assets** sidebar tab (`Assets & Runtimes`), then open **AI Studio → Training**, select the installed runtime, and click **Check devices** (Probe). Choose the probed device explicitly. Use CUDA for compatible NVIDIA GPUs, ROCm for supported AMD GPUs with the default WSL2 Ubuntu distribution prepared with ROCm and python3-venv, or CPU. On Windows x64 the experimental DirectML option runs the network forward and backward on the GPU with CPU loss, optimizer and validation. The GPU probe checks a convolution and gradient, not full model compatibility. The installer needs network access for packages and first-use model weights. Training uses local files.
 
-- `GET /api/ai/trainer` returns `{installed, runs, weights, presets, job}`. Installed entries indicate a Python environment exists. Probe it to check readiness. Runs lists unpublished checkpoints. `weights` lists base weights cached locally. Each entry in `presets` is an array ordered as epochs, batch size, and image size.
-- `POST /api/ai/trainer` takes JSON. Use `{"action":"install","backend":"directml"}`, replacing the action with `probe` or `remove` as needed. Backends are `cuda`, `rocm`, `directml`, `cpu`. Removal deletes only that runtime. Images, weights, shared Python and checkpoints remain.
+- `GET /api/ai/trainer` returns `{installed, runs, weights, models, historyCount, presets, job}`. Installed entries indicate a Python environment exists. Probe it to check readiness. `runs` lists unpublished checkpoints, `weights` lists cached `.pt` base weights, `models` lists existing `.onnx` model names (used for auto-versioning `_v2`, `_v3`), and `historyCount` reports persisted history entries. Each entry in `presets` is an array ordered as `[epochs, batchSize, imageSize]`.
+- `POST /api/ai/trainer` takes JSON. Supports `probe`, `check`, `cleanup`, `start`, `stop`, `resume` (plus legacy `install`/`remove` for backends `cuda`, `rocm`, `directml`, `cpu`; UI installs/removals route through `/api/assets/install` and `/api/assets/remove`). Removal deletes only that runtime; images, weights, shared Python, and checkpoints remain.
+- `GET /api/ai/trainer/history` returns `{ok, entries}` with persisted run history (`ai/trainer/history.json`: timestamp, duration, dataset, base, epochs/batch/size, device, metrics, status, error, output path).
+- `POST /api/ai/trainer/history/delete` accepts `{"id": "..."}` to delete one entry or `{"all": true}` to clear all history.
 - Start example, replacing device and index with the exact probe result and supplying your own settings
 
 ```json
@@ -27,10 +29,20 @@ Accepted requests return HTTP 202 `{"ok":true}`. A conflicting operation returns
 | `GET` / `POST` | `/api/ai/status`, `/api/ai/runtime/download\|delete`, `/api/ai/models/import\|delete` | ONNX Runtime DirectML status/install and `.onnx` model management |
 | `POST` | `/api/ai/test-detect` | Live Test Detect (`scanMode`: `"fast"` / `"balanced"` / `"accurate"` / `"ultra"`, `tileOverlap`) |
 | `GET` / `POST` | `/api/ai/datasets`, `/api/ai/datasets/create\|delete\|rename\|import-zip\|classes` | Dataset CRUD, rename, NHK4/Roboflow `.zip` import/merge with class remapping & SHA-256 dedupe |
+| `POST` | `/api/ai/datasets/{name}/clone` | Selective clone (`newName`, optional `images[]`, optional `classes[]`) — copies selected samples & remaps class IDs cleanly |
 | `GET` | `/api/ai/datasets/{name}/images\|health\|image/{file}\|download-zip` | List images, health diagnostics, raw image / `?thumb=1`, Colab ZIP download |
 | `POST` | `/api/ai/datasets/{name}/capture\|upload\|labels\|delete-image\|transfer-images\|smart-box\|export` | Capture/upload, save Box/Polygon labels, Copy/Move across datasets, Smart Click, Export YOLO `.zip` (`JPG 1280` / `JPG Full` / `Original` + Colab `.ipynb`) |
 | `POST` | `/api/ai/datasets/{name}/auto-label`, `/auto-label-all` | Single-image Auto-Label (`preview: true` runs read-only without mutating files/classes) & batch Auto-Label (`onlyUnlabeled: true`) |
 | `POST` | `/api/ai/datasets/{name}/classes/usage\|rename\|delete\|reassign` | Safe class rename, usage inspection, reassign, and safe delete (removes deleted class marks & shifts higher IDs) |
+
+### Assets & Runtimes Manager REST & SSE Endpoints
+| Method | Endpoint | Purpose |
+| :--- | :--- | :--- |
+| `GET` | `/api/assets` | Lists all catalog assets (`configs/assets_catalog.json`) with install status, version, disk size, `recommended`, `missingRequires`, `openDir`, and current `job` |
+| `GET` | `/api/assets/events` | SSE stream pushing live asset download/extract/install progress (`active`, `assetId`, `stage`, `percent`, `downloadedBytes`, `totalBytes`, `speedBps`, `detail`, `error`, `cancelling`) |
+| `POST` | `/api/assets/install` | Starts background installation (`{"id": "onnx-directml" | "trainer-directml" | "trainer-cuda" | "trainer-rocm" | "trainer-cpu" | "decision-ml-pack" | "yolo11n-seg-weights" | "yolo11n-det-weights"}`; returns `202 Accepted`) |
+| `POST` | `/api/assets/cancel` | Cancels the currently active asset download/install |
+| `POST` | `/api/assets/remove` | Uninstalls an asset (`{"id": "..."}`; returns `409 Conflict` if actively installing) |
 
 During runtime installation, `downloadedBytes` and `totalBytes` describe the current file when byte counters are available. `totalBytes` may be zero or null when the file size is unknown. Progress resets between files and installation stages.
 

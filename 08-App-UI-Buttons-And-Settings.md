@@ -11,7 +11,8 @@
 | :--- | :--- | :--- |
 | **Dashboard** | `#tab-nav-dashboard` | Shows live Engine/Client status cards, the **Client Control Matrix** (Slots `1..N`), and the **Console Output & Real-time Logs** viewer. Displays active client count badge (`0/8`). |
 | **Action Node** | `#tab-nav-editor` | Embeds the **Action Node & Luau Code Studio**. Badge shows `Studio`. If the Bot Engine is stopped, shows the **Bot Engine Offline** panel with **`Start Bot Engine Now`**. |
-| **AI Studio** | `#tab-nav-ai` | Three sub-tabs: **`Models & Runtime`** (ONNX Runtime DirectML ~45 MB, hardware diagnostics, `.onnx` import/delete, Live Test Detection with `scanMode`), **`Datasets & Teach`** (Roboflow-style Box & YOLO-Seg Polygon/Brush annotator, Per-Class Eye visibility, Contextual Tool Guide, Single-button Auto-Label Preview modal, Team `.zip` Import/Merge & Multi-Select Transfer, Safe Class Rename/Reassign/Delete, and YOLO `.zip` + Colab export), and **`Training`** (local YOLOv8/11/26 Detect & `-seg` training with Presets, Smart Auto-Fill, Browse `.onnx` output folder, Conflict Check, and Live Training Log). See **Section 5.5**. |
+| **AI Studio** | `#tab-nav-ai` | Three sub-tabs: **`Models & Runtime`** (compact ONNX Runtime status bar linking to **Assets**, collapsible/searchable `.onnx` model library, Live Test Detection with `scanMode` & fullscreen preview), **`Datasets & Teach`** (Roboflow-style Box & YOLO-Seg Polygon/Brush annotator, Per-Class Eye visibility, Contextual Tool Guide, Single-button Auto-Label Preview modal, Selective Dataset Clone, Team `.zip` Import/Merge & Multi-Select Transfer, Safe Class Rename/Reassign/Delete, and YOLO `.zip` + Colab export), and **`Training`** (side-by-side 2-column layout for local YOLOv8/11/26 Detect & `-seg` training with Device Probe, Presets, Smart Auto-Fill, Auto-Versioned Naming, Live Elapsed Timer, Training History modal, Browse `.onnx` output folder, Conflict Check, and Live Training Log). See **Section 5.5**. |
+| **Assets** | `#tab-nav-assets` | Central **Assets & Runtimes Manager** (`configs/assets_catalog.json`) to download, reinstall, inspect folders, or uninstall ONNX Runtime DirectML, Training Runtimes (`DirectML`, `CUDA`, `ROCm`, `CPU`), Decision AI ML Pack, and YOLO base weights with live SSE progress and cancel support. Displays installed count badge (`installed/total`). See **Section 5.6**. |
 | **Settings** | `#tab-nav-settings` | Opens License Activation, Global Emergency Pause Hotkey, Desktop Overlay HUD, PiP Screen, Hardware/GPU Acceleration, Ghost Mouse Jitter, Target URL Filter, and Storage Cleanup. |
 | **Docs** | `#tab-nav-docs` | Opens the built-in Interactive Node & Luau Documentation (`Wiki`). |
 | **Start / Stop Engine** *(Bottom)* | `#btn-toggle-engine` | Master Engine toggle (`Start Engine` / `Stop Engine`). Starts or stops the core engine, hotkeys, and active profile loops (`Ctrl`/hotkey engine control). |
@@ -146,8 +147,9 @@ Client slots keep permanent numbers (`1`, `2`, `3`, ...). Removing an unused slo
 ## 5.5 AI Studio (`Models & Runtime`, `Datasets & Teach`, `Training`)
 
 ### 1. `Models & Runtime` Sub-Tab
-- Install/remove ONNX Runtime (`DirectML` GPU / CPU fallback) and inspect GPU/VRAM/RAM diagnostics.
-- Import or delete `.onnx` models; run **Live Test Detection** against any `[WEB]`, `[APP]`, or `Desktop Monitor` source with selectable **Scan Mode** (`Fast` / `Balanced` / `Accurate` / `Ultra`). Dropdown selections persist across sub-tab switches.
+- **Compact ONNX Runtime & Hardware Row:** Displays `INSTALLED` / `NOT INSTALLED` badge, recommended provider, GPU/VRAM/RAM summary, and a direct **`Install in Assets` / `Manage in Assets`** button (opens the **Assets** tab filtered to `Runtime`).
+- **Compact ONNX Models Library:** Collapsible via chevron toggle, scrollable (`max-height: 230px`), and searchable (`Filter models or classes...`) with `.onnx` Import/Drag-and-Drop, Copy Luau snippet, and Delete.
+- **Live Test Detection:** Test any `.onnx` model against `[WEB]`, `[APP]`, or `Desktop Monitor 0` with selectable **Scan Mode** (`Fast` / `Balanced` / `Accurate` / `Ultra`), Confidence slider, and **Fullscreen preview** button (or click canvas to zoom). Dropdown selections persist across sub-tab switches.
 
 ### 2. `Datasets & Teach` Sub-Tab
 - **Annotation Tools (`B`, `C`, `S`, `P`, `M`):**
@@ -162,15 +164,28 @@ Client slots keep permanent numbers (`1`, `2`, `3`, ...). Removing an unused slo
 - **Single-Button `Auto-Label` Preview & Review Modal:**
   - Select model, confidence, and Merge/Replace mode; pick specific images (`Unlabeled`, `Current`, `All`, `Clear`) with thumbnail badges.
   - Inspect live AI detections (both Box and YOLO-Seg Polygon) against dashed existing marks before clicking **Accept & Next**, **Skip & Next**, or **Accept All Remaining**. Nothing writes to disk until confirmed.
-- **Team Workflow, Safe Classes & Export:**
+- **Team Workflow, Selective Clone, Safe Classes & Export:**
+  - **Selective Dataset Clone (`Clone` button):** Clone a dataset into a new profile while choosing specific **Images** (`All` / `Labeled` / `Unlabeled` / `Clear`, checkboxes preserve scroll position) and specific **Classes** (auto-remaps class IDs cleanly and drops excluded boxes).
   - **Import ZIP / Merge**, **Rename Dataset**, and **Multi-Select (`Shift+Click`) Transfer (Copy/Move)** across datasets with class-name remapping & SHA-256 deduplication.
-  - **Safe Class Management:** Rename class (updates metadata without corrupting labels), Reassign class marks to another class, and Safe Delete (warns with affected image list/IDs, removes deleted class marks, and shifts higher IDs down cleanly).
+  - **Safe Class Management:** Rename class (updates metadata without corrupting labels), Reassign class marks to another class, and Safe Delete (warns with affected image list/IDs, removes deleted class marks, and shifts higher IDs down cleanly). Deleting a box preserves the filmstrip scroll position.
   - **Export YOLO `.zip` (`JPG 1280` / `JPG Full` / `Original`):** Compresses exported `.zip` + generates smart `data.yaml` and `<dataset>_train_colab.ipynb` (auto-selects `-seg` when polygons exist).
 
 ### 3. `Training` Sub-Tab
-- Install/Probe local PyTorch runtime (`DirectML`, `CUDA`, `ROCm`, `CPU`), select Dataset (auto-fills empty Version/Size/Task/Name cleanly), choose **YOLOv8 / YOLO11 / YOLO26** + **Detect / Segment**, and pick **Training Presets** sorted by `(imgsz, epochs)`.
+- **2-Column Side-by-Side Layout:** Top 4-tile Hardware strip (`Graphics`, `VRAM`, `RAM`, `Free Disk`); left **Training Settings** + right **Training Progress & Log** (automatically stacks to 1 column on narrow windows `<= 1060px`).
+- **Runtime Selection & Device Probe:** Training Runtime installation/removal lives centrally in the **Assets** tab. Training shows a compact `Runtime` selector (enabled only for installed backends), a **`Check devices` (Probe)** button (verifies GPU convolution & gradient before first use), a **`Manage in Assets`** icon button, and a warning banner with **`Install in Assets`** if no training runtime is installed yet.
+- **Smart Auto-Fill & Auto-Version Naming:** Picking a Dataset auto-fills empty `Runtime`, `Device`, `Model Version` (YOLOv8 / YOLO11 / YOLO26), `Model Size` (n/s/m/l/x), `Task` (`Segment` if polygons exist, else `Detect`), `Training Preset` (sorted by `imgsz`, `epochs`), and generates an auto-versioned model name (`<dataset>`, `<dataset>_v2`, `<dataset>_v3`, ...).
 - **Important:** Local Training always uses original lossless dataset images and resizes via `Image Size` (never affected by Export `JPG 1280`).
-- Includes native Win32 Browse Output Folder, Duplicate Name Conflict Check (with **Open Folder** + **Delete Existing**), and Live ASCII Training Log panel.
+- **Live Elapsed Timer & Training History Modal:**
+  - Live `MM:SS` / `H:MM:SS` timer badge next to the training stage pill.
+  - **`History` button** (with run count badge) opens the persistent **Training History** modal (`ai/trainer/history.json`) showing date/time, duration, dataset, base model, epochs/batch/size, metrics (`Precision`, `Recall`, `mAP50`), device, and error text, with one-click **`Open Folder`**, **`Load Settings`**, **`Test Model`** (jumps straight to Live Test Detection), **`Copy Error`**, and delete entry / clear all.
+- Includes native Win32 Browse Output Folder, Duplicate Name Conflict Check (with **Open Folder** + **Delete Existing**), Checkpoint Resume, and Live ASCII Training Log panel.
+
+## 5.6 Assets & Runtimes Manager (`Assets` Tab)
+- **Central Downloader (`configs/assets_catalog.json`):** Single unified place to manage all optional binaries, Python training environments, ML add-ons, and pretrained base weights:
+  - **Runtime:** `ONNX Runtime DirectML` (`onnx-directml`), `Trainer Runtime (DirectML + CPU)` (`trainer-directml`), `Trainer Runtime (NVIDIA CUDA)` (`trainer-cuda`), `Trainer Runtime (AMD ROCm / WSL2)` (`trainer-rocm`), `Trainer Runtime (CPU)` (`trainer-cpu`).
+  - **Decision AI:** `Decision AI ML Pack` (`decision-ml-pack` — `scikit-learn`, `lightgbm`, `onnxmltools`, `skl2onnx`; requires any installed Trainer Runtime).
+  - **Base Weights:** `YOLO11n-Seg Base Weights` (`yolo11n-seg-weights`) and `YOLO11n Detect Base Weights` (`yolo11n-det-weights`).
+- **Toolbar & Cards:** Category filter pills (`All`, `Runtime`, `Decision AI`, `Base Weights`), instant search by name/tags, live SSE download progress banner (bytes transferred, MB/s speed, percentage bar, **`Cancel`** button), and compact horizontal rows with status badges (`RECOMMENDED`, `INSTALLED`, `MISSING DEP`, `AVAILABLE`), disk size, and right-aligned **`Install` / `Reinstall`**, **Open Folder**, and **Uninstall** buttons.
 
 ---
 
