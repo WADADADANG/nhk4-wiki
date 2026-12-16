@@ -1,5 +1,43 @@
 # 03. REST API, Webhooks & External Events
 
+## Local YOLO training
+
+Open **AI Studio → Training**. Select a runtime and install it on demand. On subsequent visits select the runtime and click **Check devices**. Choose the probed device explicitly. Use CUDA for compatible NVIDIA GPUs, ROCm for supported AMD GPUs with the default WSL2 Ubuntu distribution prepared with ROCm and python3-venv, or CPU. On Windows x64 the experimental DirectML option runs the network forward and backward on the GPU with CPU loss, optimizer and validation. The GPU probe checks a convolution and gradient, not full model compatibility. The installer needs network access for packages and first-use model weights. Training uses local files.
+
+- `GET /api/ai/trainer` returns `{installed, runs, weights, presets, job}`. Installed entries indicate a Python environment exists. Probe it to check readiness. Runs lists unpublished checkpoints. `weights` lists base weights cached locally. Each entry in `presets` is an array ordered as epochs, batch size, and image size.
+- `POST /api/ai/trainer` takes JSON. Use `{"action":"install","backend":"directml"}`, replacing the action with `probe` or `remove` as needed. Backends are `cuda`, `rocm`, `directml`, `cpu`. Removal deletes only that runtime. Images, weights, shared Python and checkpoints remain.
+- Start example, replacing device and index with the exact probe result and supplying your own settings
+
+```json
+{"action":"start","backend":"directml","device":"AMD Radeon RX 6600 XT","index":0,"dataset":"sample","name":"sample_v1","base":"yolov8n","epochs":20,"batch":4,"size":640}
+```
+
+Select **Model Version** (YOLOv8, YOLO11, YOLO26), **Model Size** (Nano, Small, Medium, Large, Extra Large), and **Task** (**Detect (Box)** or **Segment (Mask)** `-seg`). The API still takes one `base` string (`yolov8n`, `yolo11n-seg`, `yolo26s-seg`, etc.). Local training ALWAYS copies **original lossless dataset images** directly from your dataset and lets YOLO resize to your chosen `size` (`imgsz`) — the Datasets **JPG 1280** option applies only to `.zip` exports!
+
+All fields are required (`outputDir` is optional custom `.onnx` output folder). Use positive epoch and batch counts, and an image size divisible by 32 (minimum 64). Use unique names and at least two labeled images. Actions include:
+- `{"action":"check","name":"..."}` — checks for conflicting existing run/model files before starting (returns `hasConflicts`, `runDir`, `modelPath`, etc.).
+- `{"action":"cleanup","name":"..."}` — unloads active ONNX session and removes prior conflicting run/model files before retry.
+- `{"action":"start",...}` — snapshots labeled pairs (every 5th image -> `val`), normalizes mixed Box/Polygon rows cleanly when training `-seg`, and runs training (`{"action":"stop"}` stops at batch boundary; `{"action":"resume","name":"..."}` resumes from last checkpoint).
+
+Accepted requests return HTTP 202 `{"ok":true}`. A conflicting operation returns 409 `{ok:false,error}`. Watch `GET /api/ai/trainer/events` (SSE) or `/api/profiles/stream?trainer=true` for live status including `active, stage, devices, epoch, epochs, elapsed, eta, precision, recall, map50, stopping, model, error`, and a Pure-ASCII 200-line `logs` ring buffer.
+
+### AI Studio Dataset & Inference REST Endpoints
+| Method | Endpoint | Purpose |
+| :--- | :--- | :--- |
+| `GET` / `POST` | `/api/ai/status`, `/api/ai/runtime/download\|delete`, `/api/ai/models/import\|delete` | ONNX Runtime DirectML status/install and `.onnx` model management |
+| `POST` | `/api/ai/test-detect` | Live Test Detect (`scanMode`: `"fast"` / `"balanced"` / `"accurate"` / `"ultra"`, `tileOverlap`) |
+| `GET` / `POST` | `/api/ai/datasets`, `/api/ai/datasets/create\|delete\|rename\|import-zip\|classes` | Dataset CRUD, rename, NHK4/Roboflow `.zip` import/merge with class remapping & SHA-256 dedupe |
+| `GET` | `/api/ai/datasets/{name}/images\|health\|image/{file}\|download-zip` | List images, health diagnostics, raw image / `?thumb=1`, Colab ZIP download |
+| `POST` | `/api/ai/datasets/{name}/capture\|upload\|labels\|delete-image\|transfer-images\|smart-box\|export` | Capture/upload, save Box/Polygon labels, Copy/Move across datasets, Smart Click, Export YOLO `.zip` (`JPG 1280` / `JPG Full` / `Original` + Colab `.ipynb`) |
+| `POST` | `/api/ai/datasets/{name}/auto-label`, `/auto-label-all` | Single-image Auto-Label (`preview: true` runs read-only without mutating files/classes) & batch Auto-Label (`onlyUnlabeled: true`) |
+| `POST` | `/api/ai/datasets/{name}/classes/usage\|rename\|delete\|reassign` | Safe class rename, usage inspection, reassign, and safe delete (removes deleted class marks & shifts higher IDs) |
+
+During runtime installation, `downloadedBytes` and `totalBytes` describe the current file when byte counters are available. `totalBytes` may be zero or null when the file size is unknown. Progress resets between files and installation stages.
+
+The Launcher uses `GET /api/profiles/stream?trainer=true` to receive named `trainer` events in its existing telemetry stream. The first event carries the current training state, and later events carry changes using the same JSON shape as `/api/ai/trainer/events`.
+
+## Server
+
 NHK4 runs a local HTTP & Server-Sent Events (SSE) server on **`http://127.0.0.1:3088`**. External scripts (Python, Node.js, AutoHotkey, Stream Deck, OBS, Discord bots, curl) can control NHK4, trigger Luau callbacks, update overlay inputs, and subscribe to live status/events.
 
 ---
@@ -103,4 +141,12 @@ nhk.onEvent({
 })
 ```
 *Note: Event names in `onEvent` are normalized to uppercase internally (`event_name.trim().to_uppercase()`).*
+
+---
+
+## 6. Advisory: REST API & Webhooks
+- **Pros:** Event-driven SSE + inbound webhooks let external Stream Decks, Python scripts, and Discord bots integrate with zero polling overhead.
+- **Cons:** Bound strictly to localhost (`127.0.0.1:3088`); remote access requires an authenticated tunnel.
+- **Cautions:** Always pass `preview: true` on `/auto-label` when building external tooling so unconfirmed detections never overwrite existing labels; call trainer `action = "check"` before `start` to handle duplicate model names cleanly.
+- **Do-Nots:** Do NOT poll `/api/status` or `/api/ai/trainer` every 50 ms — use `/api/signals/stream` and `/api/ai/trainer/events` SSE; do NOT expose port `3088` directly on untrusted public networks.
 

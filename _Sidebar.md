@@ -8,5 +8,6 @@
 * [06. Examples & AI Prompts](06-Examples-And-AI-Prompt-Templates)
 * [07. Visual Node Mode & Nodes](07-Visual-Node-Mode-And-Connections)
 * [08. App UI, Buttons & Settings](08-App-UI-Buttons-And-Settings)
+* [09. Best Practices & AI Studio](09-Best-Practices-Pitfalls-And-AI-Studio)
 * [AI Context Bundle](AI_CONTEXT_BUNDLE)
 

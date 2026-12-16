@@ -70,6 +70,12 @@ nhk.clearStatusOverlay({ client = 2, names = { "rm_bot" } })
 nhk.clearStatusOverlay()
 ```
 
+### Advisory: Overlay Inputs & Status HUD
+- **Pros:** Built-in UI toggles/sliders/badges without writing HTML; cross-profile `group` + `order` keep controls clean; auto-reset on Emergency Stop.
+- **Cons:** Fixed NHK4 bar layout (use `createOverlay` for custom multi-column tables or rich HTML layouts).
+- **Cautions:** Keep control `name` values distinct across unrelated profiles; prefer Overlay Toggles/Buttons over `F1`–`F12` hotkeys when skills use `F1`–`F12`.
+- **Do-Nots:** Do NOT re-call `nhk.registerOverlayInput` inside a timer loop — register once at startup.
+
 ---
 
 ## 3. Multi-Client Window & Focus Helpers
@@ -88,25 +94,53 @@ nhk.focusWindow(2)
 nhk.wait({ ms = 50 })
 nhk.restoreFocus(prev)
 ```
-- **Background Fake Focus (`nhk.fakeFocus(slot)`):** Sends a fake focus message to the target window handle without stealing OS foreground focus.
-- **Focus Click (`nhk.focusClick`):** Focuses the window, sends an OS click, and restores the previous foreground window + cursor position automatically (`restoreFocus = true` by default).
+- **Background Fake Focus (`nhk.fakeFocus(slot)`):** Sends a fake Win32 `WM_SETFOCUS` message to basic Win32 apps without stealing OS foreground focus (*note: DirectInput games like Roblox ignore fake focus — use `focusClick` / `focusPressKey` or `client = "global"` + `onlyWhenFocused = true` instead*).
+- **Focus Click (`nhk.focusClick`, alias `nhk.focusMoveClick`):** Focuses the window, sends an OS hardware click, and restores the previous foreground window + cursor position automatically (`restoreFocus = true` by default).
+- **Focus Key (`nhk.focusPressKey`):** Focuses the window, sends a Hardware ScanCode keypress, and restores the previous foreground window automatically.
+- **Pros:** Safe multi-client switching with automatic focus restoration and geometry inspection (`clientX`, `clientY`, `clientWidth`, `clientHeight`).
+- **Cons:** `focusWindow` / `focusClick` briefly steal foreground focus; `"global"` input stops working when user alt-tabs if `onlyWhenFocused = true` (intentional safety).
+- **Cautions:** Always verify `info.online and not info.isMinimized` before clicking `[APP]` coords; pass normalized `rx`/`ry` (`0..1`) with `relative = true`.
+- **Do-Nots:** Do NOT rely on `fakeFocus` or `pressKey(slot, ...)` expecting silent background input on Roblox, and do NOT minimize `[APP]` windows.
 
 ---
 
-## 4. In-Game Canvas Debug Drawing Overlay (`web/draw.rs`) & Desktop App Overlays (`custom_overlay.rs`)
-Draw lightweight non-blocking vector shapes directly on top of a `[WEB]` client viewport (click-through, auto-expiring via `durationMs`, or persistent by `id` when `durationMs = 0`):
+## 4. Native Vector Draw (`web/draw.rs`) & Custom HTML Overlays (`custom_overlay.rs`)
+
+### 4.1 Native Click-Through Vector Draw (Works on BOTH `[WEB]` & `[APP]`)
+Draw lightweight non-blocking vector shapes directly over **both `[WEB]` client viewports (CDP `<canvas>`) AND `[APP]` native desktop windows (Win32 layered transparent overlay with zero DWM shadow)** — 100% click-through, auto-expiring via `durationMs` (default `1500` ms, `0` = persistent by `id`):
 - **`nhk.drawRect({ client, x, y, w|width, h|height, color?, thickness?, fill?, label?, dashed?, durationMs?, id? })`** -> `boolean`
 - **`nhk.drawCircle({ client, x, y, r|radius, color?, thickness?, fill?, label?, dashed?, durationMs?, id? })`** -> `boolean`
 - **`nhk.drawLine({ client, x1, y1, x2, y2, color?, thickness?, dashed?, durationMs?, id? })`** -> `boolean`
 - **`nhk.drawText({ client, x, y, text, color?, size?, bg?, durationMs?, id? })`** -> `boolean`
-- **`nhk.drawBatch({ client, clear?, visible?, items: [{ kind, ... }] })`** -> `number` *(Draws multiple `"rect"` / `"circle"` / `"line"` / `"text"` shapes in one CDP call)*
-- **`nhk.setDrawVisible(client, visible)`** or **`nhk.setDrawVisible({ client, visible })`** -> `boolean` *(Toggles canvas visibility without clearing stored items)*
-- **`nhk.clearDraw(client, [id])`** or **`nhk.clearDraw({ client, id? })`** -> `boolean` *(Omit `id` to clear all shapes on that client)*
+- **`nhk.drawPolygon({ client, points, color?, fill?, thickness?, dashed?, label?, durationMs?, id? })`** -> `boolean` *(Renders closed polygons with >= 3 points `{ { x, y }, ... }` — works directly with YOLO-Seg `det.polygon`)*
+- **`nhk.drawBatch({ client, clear?, visible?, items: [{ kind, ... }] })`** -> `number` *(Draws `"rect"`, `"circle"`, `"line"`, `"text"`, `"polygon"` shapes in a single flicker-free batch)*
+- **`nhk.setDrawVisible(client, visible)`** / **`nhk.setDrawVisible({ client, visible })`** -> `boolean` *(Toggles visibility without clearing items)*
+- **`nhk.clearDraw(client, [id])`** / **`nhk.clearDraw({ client, id? })`** -> `boolean` *(Omit `id` to clear all shapes on that client)*
 
 ```lua
-nhk.drawRect({ client = 1, id = "mob_box", x = 770, y = 677, w = 80, h = 10, color = "#22c55e", label = "Small Samoset", durationMs = 2000 })
-nhk.drawCircle({ client = 1, id = "click_pt", x = 810, y = 720, r = 8, color = "#38bdf8", durationMs = 2000 })
+-- Works on BOTH [WEB] slots and [APP] (e.g., Roblox) windows!
+nhk.drawBatch({
+    client = 1,
+    clear = true,
+    items = {
+        { kind = "rect", id = "mob_box", x = 770, y = 677, w = 80, h = 10, color = "#22c55e", label = "Target", durationMs = 2000 },
+        { kind = "polygon", id = "seg_zone", points = {{ x = 300, y = 200 }, { x = 440, y = 210 }, { x = 410, y = 330 }}, color = "#fb923c", fill = "rgba(251,146,60,0.22)", durationMs = 2000 }
+    }
+})
 ```
 
-> **Drawing Overlays over Native Windows (`[APP]` HWND) Games:** `nhk.drawRect`/`drawBatch` target browser CDP viewports (`[WEB]`). To draw click-through highlight boxes over native Windows apps (e.g., Roblox), use `nhk.createOverlay({ id, x, y, width, height, html, css, js, transparent = true, alwaysOnTop = true, clickThrough = true, focusable = false, physical = true })` paired with `nhk.sendOverlay(...)` and `nhk.closeOverlay(id)`.
+### 4.2 Custom HTML/CSS/JS Desktop Overlays (`custom_overlay.rs`)
+For dense data tables, rich dashboards, or interactive FiveM-NUI-style panels on top of any game:
+- `nhk.createOverlay({ id, html, css?, js?, width?, height?, x?, y?, transparent? (true), alwaysOnTop? (true), clickThrough? (false), focusable? (true), physical? (false), shadow? (false), reload? })` -> `boolean`
+- `nhk.sendOverlay(id, event, data?)` -> `boolean` *(updates live DOM data without recreating window)*
+- `nhk.onOverlayMessage(id, callback)` -> `boolean` *(receives events from JS `window.nhkOverlay.send(event, data)`)*
+- `nhk.closeOverlay(id)` -> `boolean`
+
+- **Pros (`drawBatch` & `createOverlay`):** Zero DWM grey shadow (`shadow = false` default), true Win32 click-through over `[APP]` & `[WEB]`, clean separation between visual overlays (`drawBatch`/`drawPolygon`) and rich text dashboards (`createOverlay`).
+- **Cons:** Calling `drawRect`/`drawPolygon` individually 20+ times per frame causes flicker and IPC overhead; `focusable = true` HTML windows take OS focus when clicked.
+- **Cautions:** Use `drawBatch({ client, clear = true, items = ... })` for frame updates; custom HTML overlays already include a built-in close (`X`) button; create custom HTML overlays once and update via `sendOverlay`.
+- **Do-Nots:**
+  - **DO NOT** draw dense multi-line telemetry text over the game screen with `drawText` — use `createOverlay` + `sendOverlay`.
+  - **DO NOT** call `nhk.createOverlay` inside a recurring timer loop.
+  - **DO NOT** forget `nhk.clearDraw(client)` when toggling HUD overlays off.
 

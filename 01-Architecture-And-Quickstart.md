@@ -2,8 +2,10 @@
 
 ## 1. What is NHK4?
 **NHK4 (NodeHotKeyV4)** is a native **Rust + Tokio** automation and multi-client orchestration engine built for browser/desktop games (such as Flyff Universe). It combines:
-- **Chrome DevTools Protocol (CDP)** over WebSocket for background multi-client input & screenshot capture.
-- **OS-Level Input Synthesis & Global Hotkey Listener** (`rdev` / Win32 APIs).
+- **Chrome DevTools Protocol (CDP)** over WebSocket for true background `[WEB]` input, DOM automation, and screenshot capture.
+- **OS-Level Input Synthesis & Window Focus Helpers** (`rdev` / Win32 SendInput) for `[APP]` desktop & DirectInput games (Roblox, 3D apps).
+- **Native Win32 & HTML Overlays** (`drawBatch` / `drawPolygon` on both `[WEB]` & `[APP]`, plus FiveM-style `createOverlay` HUDs).
+- **ONNX AI Vision & Training** (`YOLO` / `YOLO-Seg` detection with SAHI `scanMode`, local DirectML/CPU/CUDA Trainer, and Dataset Studio).
 - **Sandboxed Luau VM (`mlua`)** for writing ultra-fast, event-driven automation scripts (`nhk.*` / `bot.*`).
 - **Axum HTTP & SSE Server** on `http://127.0.0.1:3088` for UI, Launcher, Overlay, PiP, and external integrations.
 
@@ -46,4 +48,14 @@ When generating Luau scripts for NHK4, you **must** follow these runtime rules:
    - Many table-syntax calls accept `silent = true` to suppress action log spam in high-frequency timers/loops.
 5. **Pro License Guard:**
    - Vision & TTS functions (`scanParty`, `partyHeal`, `partyBuffNext`, `selectPartySlot`, `takeScreenshot`, `takeDesktopScreenshot`, `scanMonsters`, `targetMonster`, `scanMonstersStream`, `getTarget`, `getTargetStream`, `speakTts`) check for a Pro license (`can_use_pro_features()`). On Trial/Lite tiers they log a warning and return empty/false safely.
+
+---
+
+## 5. Critical System Rules & Common AI Pitfalls
+Before writing scripts or advising users, read [`09. Best Practices, Pitfalls & AI Studio`](09-Best-Practices-Pitfalls-And-AI-Studio.md):
+- **`[WEB]` vs `[APP]` (Roblox/3D Games):** `[APP]` DirectInput games ignore background messages — use `nhk.focusPressKey` / `nhk.focusClick` (`focusMoveClick`), or `client = "global"` + `onlyWhenFocused = true`, and `steps >= 12` on `mouseDrag`.
+- **3 Overlay Layers:** Use `drawBatch` (with `drawRect`/`drawPolygon`) for game overlays (`[WEB]` & `[APP]`), `createOverlay` + `sendOverlay` for rich multi-line HTML dashboards, and `setStatusOverlay`/`registerOverlayInput` for HUD controls.
+- **Memory Cleanup:** Always pair `captureFrame()` -> `releaseFrame(id)` and `startStream()` -> `stopStream()`.
+- **AI Studio:** Export `JPG 1280` only compresses `.zip` exports; local Training always uses lossless originals and resizes to `Image Size` (`imgsz`). Use `scanMode = "balanced"|"accurate"|"ultra"` in `nhk.aiDetect` for small targets.
+- **Zero Hallucinations:** Only call `nhk.*` functions documented in this Wiki — never invent undocumented helpers or use `io.*`/`os.execute`.
 

@@ -11,6 +11,7 @@
 | :--- | :--- | :--- |
 | **Dashboard** | `#tab-nav-dashboard` | Shows live Engine/Client status cards, the **Client Control Matrix** (Slots `1..N`), and the **Console Output & Real-time Logs** viewer. Displays active client count badge (`0/8`). |
 | **Action Node** | `#tab-nav-editor` | Embeds the **Action Node & Luau Code Studio**. Badge shows `Studio`. If the Bot Engine is stopped, shows the **Bot Engine Offline** panel with **`Start Bot Engine Now`**. |
+| **AI Studio** | `#tab-nav-ai` | Three sub-tabs: **`Models & Runtime`** (ONNX Runtime DirectML ~45 MB, hardware diagnostics, `.onnx` import/delete, Live Test Detection with `scanMode`), **`Datasets & Teach`** (Roboflow-style Box & YOLO-Seg Polygon/Brush annotator, Per-Class Eye visibility, Contextual Tool Guide, Single-button Auto-Label Preview modal, Team `.zip` Import/Merge & Multi-Select Transfer, Safe Class Rename/Reassign/Delete, and YOLO `.zip` + Colab export), and **`Training`** (local YOLOv8/11/26 Detect & `-seg` training with Presets, Smart Auto-Fill, Browse `.onnx` output folder, Conflict Check, and Live Training Log). See **Section 5.5**. |
 | **Settings** | `#tab-nav-settings` | Opens License Activation, Global Emergency Pause Hotkey, Desktop Overlay HUD, PiP Screen, Hardware/GPU Acceleration, Ghost Mouse Jitter, Target URL Filter, and Storage Cleanup. |
 | **Docs** | `#tab-nav-docs` | Opens the built-in Interactive Node & Luau Documentation (`Wiki`). |
 | **Start / Stop Engine** *(Bottom)* | `#btn-toggle-engine` | Master Engine toggle (`Start Engine` / `Stop Engine`). Starts or stops the core engine, hotkeys, and active profile loops (`Ctrl`/hotkey engine control). |
@@ -142,6 +143,37 @@ Client slots keep permanent numbers (`1`, `2`, `3`, ...). Removing an unused slo
 
 ---
 
+## 5.5 AI Studio (`Models & Runtime`, `Datasets & Teach`, `Training`)
+
+### 1. `Models & Runtime` Sub-Tab
+- Install/remove ONNX Runtime (`DirectML` GPU / CPU fallback) and inspect GPU/VRAM/RAM diagnostics.
+- Import or delete `.onnx` models; run **Live Test Detection** against any `[WEB]`, `[APP]`, or `Desktop Monitor` source with selectable **Scan Mode** (`Fast` / `Balanced` / `Accurate` / `Ultra`). Dropdown selections persist across sub-tab switches.
+
+### 2. `Datasets & Teach` Sub-Tab
+- **Annotation Tools (`B`, `C`, `S`, `P`, `M`):**
+  - `Box [B]` & `Circle [C]`: Rectangular bounding boxes + center-radius boxes.
+  - `Smart [S]`: Single-click pixel flood-fill tight box.
+  - `Polygon [P]`: Dual-mode **Click-by-Click** (`Enter` / double-click / click start to close, `Backspace` undo point, `Esc` cancel) OR **Freehand Drag Lasso** (`Simplify` contour) for YOLO-Seg masks; drag white vertices after closing.
+  - `Brush [M]`: Exact pixel-level mask painting (`E` or hold `Alt` to Erase, `[` / `]` brush size `4..120px`, `Ctrl+Z` undo 10 steps) converted to clean closed polygons.
+- **Viewport & Visibility Controls:**
+  - `Zoom (- / 100% / +)` (`Scroll` wheel, `0` reset), `Right-Drag` pan, and **`Fullscreen [F]`** (expands below the 38px app titlebar so window controls and top sliders never collide).
+  - **Per-Class & Toggle-All Eye Icons:** Temporarily hide occluding classes on the canvas (`hiddenClassIds`) so overlapping objects can be marked without accidental selection.
+  - **Contextual Active Tool Guide:** Shows only the active tool's shortcuts/controls directly below `Boxes on Image`.
+- **Single-Button `Auto-Label` Preview & Review Modal:**
+  - Select model, confidence, and Merge/Replace mode; pick specific images (`Unlabeled`, `Current`, `All`, `Clear`) with thumbnail badges.
+  - Inspect live AI detections (both Box and YOLO-Seg Polygon) against dashed existing marks before clicking **Accept & Next**, **Skip & Next**, or **Accept All Remaining**. Nothing writes to disk until confirmed.
+- **Team Workflow, Safe Classes & Export:**
+  - **Import ZIP / Merge**, **Rename Dataset**, and **Multi-Select (`Shift+Click`) Transfer (Copy/Move)** across datasets with class-name remapping & SHA-256 deduplication.
+  - **Safe Class Management:** Rename class (updates metadata without corrupting labels), Reassign class marks to another class, and Safe Delete (warns with affected image list/IDs, removes deleted class marks, and shifts higher IDs down cleanly).
+  - **Export YOLO `.zip` (`JPG 1280` / `JPG Full` / `Original`):** Compresses exported `.zip` + generates smart `data.yaml` and `<dataset>_train_colab.ipynb` (auto-selects `-seg` when polygons exist).
+
+### 3. `Training` Sub-Tab
+- Install/Probe local PyTorch runtime (`DirectML`, `CUDA`, `ROCm`, `CPU`), select Dataset (auto-fills empty Version/Size/Task/Name cleanly), choose **YOLOv8 / YOLO11 / YOLO26** + **Detect / Segment**, and pick **Training Presets** sorted by `(imgsz, epochs)`.
+- **Important:** Local Training always uses original lossless dataset images and resizes via `Image Size` (never affected by Export `JPG 1280`).
+- Includes native Win32 Browse Output Folder, Duplicate Name Conflict Check (with **Open Folder** + **Delete Existing**), and Live ASCII Training Log panel.
+
+---
+
 ## 6. Common User Q&A Troubleshooting (For AI Helpdesk)
 
 | User Question / Issue | Verified Solution to Give User |
@@ -153,3 +185,6 @@ Client slots keep permanent numbers (`1`, `2`, `3`, ...). Removing an unused slo
 | **"I pressed my macro key while the game window wasn't open/connected — why didn't it press keys?"** | Offline client slots safely skip execution (with a warning log) instead of leaking `SendInput` keystrokes into other desktop programs. Target `global` / `0` explicitly only when OS-level input is intended. |
 | **"Closing the launcher window with `×` didn't stop the program"** | Clicking `×` minimizes NHK4 to the **Windows System Tray** to keep automation alive; stop the engine from the sidebar button or exit via the tray icon. |
 | **"I want to switch a Client slot from Browser to a `.exe` desktop game"** | Go to **`Dashboard` -> `⚙` on the Client card -> switch Target Mode to `App Window [APP]` -> click `Pick Window` (or choose from dropdown) -> `Save Settings`**. |
+| **"Roblox / `[APP]` game ignores `nhk.pressKey(1, ...)` or `mouseClick(1, ...)` in background"** | `[APP]` DirectInput games ignore Win32 background messages. Use `nhk.focusPressKey` / `nhk.focusClick` (auto-focus & restore) or `client = "global"` with `onlyWhenFocused = true`. For 3D camera drag, use `mouseDrag` with `duration >= 150` and `steps >= 12`. |
+| **"Should I change `JPG 1280` before clicking Start Training locally?"** | No. `JPG 1280` applies **only** to **Export YOLO `.zip`** (for Colab uploads). Local Training always copies original dataset images and YOLO resizes them to your chosen **Image Size**. |
+| **"How should I mark objects with another object sitting on top in YOLO-Seg?"** | Draw the base surface as a solid single-ring polygon (do NOT cut interior donut holes) and draw the foreground object as a separate overlapping class (use the **Eye** icon to hide the base class while marking!). |

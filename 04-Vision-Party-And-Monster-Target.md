@@ -15,6 +15,10 @@ nhk.stopStream({ client = 1 })
 ```
 - **`nhk.startStream(opts | client, [quality])`:** `quality` clamped `20..100` (default `65`). Returns `boolean`.
 - **`nhk.stopStream(opts | client)`:** Stops screencast and clears cached frame. Returns `boolean`.
+- **Pros:** Sub-10ms RAM read latency for fast combat loops without triggering fresh CDP screenshots per check.
+- **Cons:** Slight JPEG compression (`quality` default `65`) and background RAM usage while streaming; applies to `[WEB]` CDP sessions.
+- **Cautions:** Always pair `startStream(client)` with `stopStream(client)` when stopping; use `fresh = true` + `maxFrameAgeMs` after clicking when you need guaranteed post-action frames.
+- **Do-Nots:** Do NOT expect crisp pixel-exact red OCR on compressed streams alone — `scanMonstersStream` handles lossless aggro verification automatically.
 
 ---
 
@@ -46,6 +50,10 @@ Rotates through alive, in-range, clickable party members one slot per call, clic
 Fresh-captures the party list, clicks the exact crimson bar center of party `slot` (`1..8`), moves cursor slightly away to avoid tooltip occlusion, and updates `name_out`, `slot_out`, `hp_out` in `variables_map`.
 - **Params:** `client`, `slot` (or `targetSlot`: `1..8`), `region` (default `"right"`), `overlay` (default `true`), `delay` (or `delayAfterClick`, default `80`)
 - **Returns:** `number` (selected slot, or `0` on failure).
+- **Pros:** Handles dynamic party vertical gaps (`30px / 44px / 72px` buff rows) and skips out-of-range (`clickable = false`) members cleanly.
+- **Cons:** Designed specifically for the Flyff Universe right-side Party HUD (`region = "right"`).
+- **Cautions:** Let `scanParty` detect all members and check `inRange` / `clickable` before healing/buffing; avoid clicking out-of-range gray names.
+- **Do-Nots:** Do NOT switch `region` away from `"right"` for Flyff Universe party HUDs (the left side is only the player's own status window).
 
 ---
 
@@ -103,6 +111,10 @@ Detects the hover selection outline around a monster after `nhk.mouseMove(...)` 
   - `maxFrameAgeMs` (`10..500`, default `60` — rejects stale pre-`mouseMove` stream frames)
   - `quality` (default `85`), `silent` (bool)
 - **Returns:** `{ hovered, outlinePixels, diffMode, latencyMs, box = { x, y, width, height } }`
+- **Pros:** Real OCR verification + 3D body estimation + hover outline diff (`baselineFrameId`) drastically cut misclicks on ground/players.
+- **Cons:** First-time OCR on an uncached red nameplate triggers a brief lossless viewport check.
+- **Cautions:** Keep `skipCenter = false` / `maskPlayer = false` if melee monsters stack directly on top of your character; wait ~20–30 ms after `mouseMove` before checking `isMonsterHovered({ fresh = true })`.
+- **Do-Nots:** Do NOT invent heuristic nameplate width filters in Luau instead of using `name` + `minScore` OCR verification.
 
 ---
 
@@ -149,6 +161,10 @@ Tracks player drift from a farming spot anchor and locates dense orange monster 
 - **`nhk.getMapDrift({ client, name?, region?, maxShift?, overlay?, overlayDurationMs?, quality?, silent? })`** (or `nhk.getMapDrift(client, opts?)`):
   - **Returns:** `{ ok, dx, dy, distance, returnAngle, confidence, monsterCount, monsterDots, cx, cy, radius, outerRadius, latencyMs, headingDeg?, turnDelta?, nearestMonsterAngle?, densestMonsterAngle?, error? }`
 - **`nhk.clearMapAnchor(client, [name])`:** Clears stored anchor(s) and removes the minimap overlay. Returns removed count.
+- **Pros:** `<5ms` target bar tracking, adaptive UI-scale char status, and drift-return vectors without GPS memory hacks.
+- **Cons:** Target/Char/Minimap scanners rely on Flyff HUD shapes & minimap colors.
+- **Cautions:** Capture `setMapAnchor` while standing at your clean farm spot center before roaming; call `clearMapAnchor` when changing zones/spots.
+- **Do-Nots:** Do NOT compare `getMapDrift` after switching maps or opening fullscreen windows over the top-right minimap.
 
 ---
 
@@ -174,6 +190,10 @@ Zero-lag, zero-disk-I/O event-driven screenshot recording into RAM during combat
   - **Returns:** `{ ok, bucket, queued, saved, failed, totalBytes, totalMb, dir, files, elapsedMs, background }`
 - **`nhk.getRamSnaps({ bucket? })`** *(or `bucket?`)* -> `{ bucket, count, totalBytes, totalMb, seq, buckets = [{ bucket, count, totalBytes, totalMb }, ...] }`
 - **`nhk.clearRamSnaps({ bucket?, silent? })`** *(or `bucket?`)* -> clears RAM frames for a bucket (or all buckets).
+- **Pros:** `<1ms` RAM burst recording with zero frame drops or disk lag during fast combat debugging.
+- **Cons:** Consumes memory up to `maxFrames` / `maxMb` while held in RAM.
+- **Cautions:** Set explicit `maxFrames` / `maxMb` bounds and flush with `saveRamSnaps` or clear with `clearRamSnaps` when done.
+- **Do-Nots:** Do NOT call blocking disk `takeScreenshot` in a 30ms loop when `snapToRam` can record in `<1ms` cleanly.
 
 ---
 
@@ -204,15 +224,26 @@ Use these **atomic primitives** to build custom scanners for **any game, UI, or 
   Finds the horizontal row inside `region` with the longest run of pixels matching `color` (`tolerance` default `15`) and computes fill percentage (`0..100`). Ideal for custom HP/MP/EXP/Cast bars.
 - **`nhk.compareRegion({ frameId1, frameId2, region?, threshold?, step? })` -> `{ changed, diffCount, total, diffRatio, percent }`**
   Compares two cached frames pixel-by-pixel (`threshold` default `15`) to detect screen freezes, popups, damage flashes, or animations.
+- **`nhk.scanColorGrid({ frameId? | client? | monitor? | hwnd?, region?, cols?, rows?, step?, defaultClass?, targetClass?, clusterRadius?, minDist?, ringRadius?, origin?, excludeRects?, excludeClass?, blockClasses?, rules: [...] })` -> `table | nil`**
+  Divides a frame/region into a `cols × rows` color-classification grid in Rust (`rules`: `{ name|class, hMin..hMax, sMin..sMax, vMin..vMax, rMin..rMax, gMin..gMax, bMin..bMax, color?, tolerance?, minRatio? }`) with path-blocking & clustering analysis.
+  - **Returns:** `{ width, height, cols, rows, elapsedMs, counts, best, cells: [{ col, row, x, y, w, h, width, height, cx, cy, class, px, sampled, ratio, dist, clusterCount, pathBlocked, score }], ring: [{ key, dx, dy, x, y, class, ratio }] } | nil`.
 
-### Template Matching (`template.rs`) *(Feature: `vision_primitives`)*
-- **`nhk.findImage({ frameId? | client? | monitor? | hwnd?, image, threshold?, region?, step?, mode? })` -> `{ found, x, y, confidence, width, height } | nil`**
-  Searches for a `.png`/`.jpg` template image using raw-slice RGB SAD matching. Supports transparent PNG masks (`alpha >= 128`), `threshold` (`0.0..1.0`, default `0.88`), and `image` sources:
+### Primitive Vision Advisory
+- **Pros:** All primitives (`findColor`, `countColor`, `findRowBar`, `scanColorGrid`, `findImage`, `ocrRegion`) execute in native Rust (`<1–5 ms`) on a single `captureFrame`.
+- **Cons:** Pixel/color rules break if HUD themes change dramatically unless using `tolerance` or `mode = "zncc"` for templates.
+- **Cautions:** ALWAYS call `nhk.releaseFrame(frame.id)` after inspecting a captured frame (64-frame cap / 60s TTL); remember cropped `captureFrame(..., region)` shifts subsequent scans to `(0, 0)` relative coords; for `[APP]` background capture use `captureMode = "printwindow"`.
+- **Do-Nots:** Do NOT call `getPixel` 500 times inside a Luau `for` loop — use `findColor`, `countColor`, or `scanColorGrid` in a single Rust pass! Do NOT forget `releaseFrame(frame.id)` on early returns.
+
+### Template Matching (`template.rs`, `zncc_matcher.rs`) *(Feature: `vision_primitives`)*
+- **`nhk.findImage({ frameId? | client? | monitor? | hwnd?, image, threshold?, region?, step?, mode?, refWidth?, captureMode? })` -> `{ found, x, y, confidence, width, height } | nil`**
+  Searches for a `.png`/`.jpg` template image using raw-slice RGB SAD or Coarse-to-Fine Integral ZNCC matching. Supports transparent PNG masks (`alpha >= 128` in `fast`/`exact`), `threshold` (`0.0..1.0`, default `0.88`), and `image` sources:
   - **Local path:** Full or relative file path (supports `%ENV_VAR%` / `~`). Automatically cached in RAM (keyed by resolved path + file modified timestamp) after first read so 1-second scan loops incur zero disk decode overhead.
   - **HTTP/HTTPS URL (`http://` / `https://`):** Automatically background-preloaded when the `.luau` profile loads, deduplicated in-flight, and cached in both RAM (`0ms` reuse) and disk (`%LOCALAPPDATA%\NHK4\cache\templates\`).
   - **Base64 Data URI (`data:image/...;base64,...`):** Lossless embedded image decoded once and cached in RAM.
   - `mode = "fast"` *(default)*: 16-point fast-reject pre-check + coarse stride + local 1px refinement around the best match.
   - `mode = "exact"`: Exhaustive scan at the exact `step` without pre-check skipping (best for tiny icons).
+  - `mode = "zncc"`: **Coarse-to-Fine + Integral Image ZNCC** (4× box-averaged coarse pass with O(1) variance pruning + local full-res ZNCC refinement). Brightness/contrast invariant and very fast on 2K/4K screens when paired with `refWidth` (e.g. `refWidth = 1024`, `0` = native).
+  - `captureMode`: `"printwindow"` *(default, background capture for `[APP]`)* | `"auto"` *(uses fast `BitBlt` when `[APP]` window is foreground, falls back to `PrintWindow`)* | `"bitblt"` *(fastest foreground capture)*.
 
 ### Windows Native OCR (`ocr.rs`) *(Feature: `ocr_pixel`)*
 - **`nhk.ocrRegion({ frameId? | client? | monitor? | hwnd?, region?, lang? })` -> `{ text, lines } | nil`**
@@ -226,6 +257,67 @@ if f then
     local ocr = nhk.ocrRegion({ frameId = f.id, region = { x = 0, y = 20, w = 220, h = 30 }, lang = "en-US" })
     nhk.log(string.format("HP=%.1f%% Text=%s", bar.percent, ocr and ocr.text or ""))
     nhk.releaseFrame(f.id)
+end
+```
+
+---
+
+## 7. AI Vision & Object Detection (`vision/ai_manager.rs`, `ai_inference.rs`, `api/vision/ai.rs`) *(Feature: `vision_primitives`)*
+
+Runs custom-trained **YOLOv8 / YOLO11 / YOLO26 / YOLOv5 `.onnx`** models (including **Detect (Box)** and **Segment (YOLO-Seg Mask/Polygon)** tasks from Roboflow, Ultralytics, or NHK4 AI Studio Training) directly inside NHK4 using **ONNX Runtime DirectML (GPU)** with automatic **CPU fallback**. Runtime binaries and `.onnx` models are stored on demand under `%LOCALAPPDATA%\NHK4\ai\` via the Launcher **`AI Studio`** tab.
+
+- **`nhk.aiStatus()` -> `table`**
+  Returns `{ runtimeInstalled, runtimeVersion, activeProvider, tier, recommendedProvider, ramTotalMb, cpuCores, modelsCount, loadedModels, gpus }`.
+- **`nhk.aiListModels()` -> `table[]`**
+  Lists imported `.onnx` files with `{ name, filename, sizeMb, loaded, provider?, inputWidth?, inputHeight?, classes }`.
+- **`nhk.aiLoadModel({ model, provider? })` (or `nhk.aiLoadModel("name")`) -> `{ ok, name, provider, inputWidth, inputHeight, classes, error? }`**
+  Preloads an ONNX model into the session pool (tries `DirectML` GPU first unless `provider = "CPU"` is specified).
+- **`nhk.aiUnloadModel({ model })` (or `nhk.aiUnloadModel("name")`) -> `boolean`**
+  Unloads a model session from RAM/VRAM.
+- **`nhk.aiDetect({ model, client?, frameId?, monitor?, hwnd?, region?, confidence?, iou?, classes?, maxDetections?, captureMode?, resizeMode?, scanMode?, tileOverlap? })` -> `table[]`**
+  Captures via fast zero-swap native BGRA path (or reuses `frameId`), runs single-pass or SAHI tiled ONNX YOLO / YOLO-Seg inference + NMS, and returns a **1-indexed array table directly** sorted by confidence:
+  `[{ label, classId, confidence, x, y, width, height, cx, cy, area?, polygon?: [{ x, y }, ...] }]`
+  - `scanMode` (alias `mode`):
+    - `"fast"` *(default — 1 full-frame pass, lowest latency 5–25 ms, best for UI buttons & medium/large targets)*
+    - `"balanced"` *(2x2 SAHI tiles + full pass, good accuracy/speed balance for smaller game props)*
+    - `"accurate"` *(3x3 SAHI tiles + full pass, high small-object recall)*
+    - `"ultra"` *(4x4 SAHI tiles + full pass, maximum small/distant recall, slowest)*
+  - `tileOverlap` (`0.05..0.45`, default `0.2`): Fractional tile overlap in SAHI modes (`balanced`/`accurate`/`ultra`).
+  - `captureMode` (`[APP]` windows): `"auto"` *(default — `BitBlt` when foreground, `PrintWindow` when background)* | `"bitblt"` *(fastest foreground)* | `"printwindow"` *(background capture)*.
+  - `resizeMode`: `"bilinear"` *(default — fast single-pass BGRA->NCHW)* | `"fast"` *(nearest single-pass, lowest CPU overhead)* | `"accurate"` *(Triangle filter)*.
+  *(When `region` is supplied, returned coordinates `x, y, cx, cy, polygon` are shifted back into full capture space so `nhk.mouseClick` / `nhk.drawPolygon` match the exact spot.)*
+- **`nhk.aiCaptureSample({ dataset, client?, frameId?, monitor?, hwnd?, region?, prefix? })` -> `{ ok, dataset, filename, width, height, error? }`**
+  Captures a frame (or cropped `region`) directly into `%LOCALAPPDATA%\NHK4\ai\datasets\<dataset>\images\` for labeling and training in **AI Studio**.
+
+### AI Vision Advisory
+- **Pros:** Recognizes complex 3D game objects, rotated props, and UI icons where simple color matching fails; YOLO-Seg `.onnx` outputs both bounding boxes and exact contour `polygon` vertices (`det.polygon`) for `nhk.drawPolygon`.
+- **Cons:** Larger `scanMode` grids (`accurate` 3x3, `ultra` 4x4) execute multiple inference passes per frame; DirectML first load takes ~0.5–1.5 s warmup.
+- **Cautions:**
+  - Call `nhk.aiLoadModel(name)` once at startup so the first combat tick doesn't stall on ONNX initialization.
+  - Note `nhk.aiDetect(...)` returns the **array directly** (`local hits = nhk.aiDetect(...); if #hits > 0 then local best = hits[1] ...`), NOT `{ count = ..., detections = ... }`.
+  - Pair `region` crop with `scanMode = "fast"` if scanning a sub-area at high FPS instead of `"ultra"` across the whole 1080p/4K screen.
+- **Do-Nots:**
+  - **DO NOT** spam `scanMode = "ultra"` in a 30–50 ms timer loop (causes frame backlog/lag — use `"fast"` or space out `"accurate"`/`"ultra"` checks).
+  - **DO NOT** pass an unverified file extension expecting `.pt` weights to load directly — models must be exported to `.onnx` first.
+  - **DO NOT** access `hits.detections` (does not exist — iterate `hits` directly with `ipairs(hits)` or `hits[1]`).
+
+```lua
+-- YOLO / YOLO-Seg AI Detect + Native Vector Draw Example ([WEB] or [APP])
+local hits = nhk.aiDetect({
+    model = "boost_yolo_seg",
+    client = 1,
+    classes = { "plot_sell_sand", "2x" },
+    confidence = 0.45,
+    iou = 0.45,
+    scanMode = "balanced",
+    captureMode = "auto"
+})
+if #hits > 0 then
+    local best = hits[1]
+    nhk.log("info", string.format("AI hit: %s (%.0f%%) at %d,%d", best.label, best.confidence * 100, best.cx, best.cy))
+    if best.polygon and #best.polygon >= 3 then
+        nhk.drawPolygon({ client = 1, id = "ai_mask", points = best.polygon, color = "#34d399", durationMs = 500 })
+    end
 end
 ```
 

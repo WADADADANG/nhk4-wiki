@@ -288,6 +288,76 @@ end)
 }
 ```
 
+### Example 6: `[APP]` Game (Roblox) + YOLO-Seg `aiDetect` + Native `drawBatch` + Custom HTML HUD
+Shows the exact safe pattern for `[APP]` DirectInput games: check `isWindowFocused`, use `scanMode = "balanced"` on `aiDetect`, draw polygon masks via `drawBatch` (`[APP]` Win32 transparent overlay), push status rows to a `createOverlay` HTML panel, and send foreground-safe clicks/drags.
+```lua
+local CFG = { client = 1, model = "roblox_seg_v2" }
+local isRunning = false
+
+-- Create independent FiveM-style HUD panel once (zero DWM shadow)
+nhk.createOverlay({
+    id = "app_hud",
+    width = 260,
+    height = 110,
+    x = 20,
+    y = 140,
+    transparent = true,
+    clickThrough = true,
+    focusable = false,
+    html = "<div style='padding:10px;background:rgba(13,19,32,0.88);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#f1f5f9;font-family:sans-serif;font-size:12px;'><div><b>Status:</b> <span id='st'>Idle</span></div><div id='info' style='margin-top:4px;color:#94a3b8;'>Waiting...</div></div>",
+    js = "window.nhkOverlay && window.nhkOverlay.onMessage(function(m){ if(m.data){ document.getElementById('st').textContent = m.data.status || ''; document.getElementById('info').textContent = m.data.info || ''; } });"
+})
+
+local function tick()
+    if not isRunning or not nhk.isWindowFocused(CFG.client) then
+        nhk.sendOverlay("app_hud", "update", { status = "Paused", info = "Focus Roblox window to run" })
+        return
+    end
+
+    -- 1. aiDetect returns a 1-indexed array directly (#hits, hits[1])
+    local hits = nhk.aiDetect({
+        model = CFG.model,
+        client = CFG.client,
+        scanMode = "balanced",
+        confidence = 0.45,
+        iou = 0.45
+    })
+
+    local drawItems = {}
+    if #hits > 0 then
+        local best = hits[1]
+        if best.polygon and #best.polygon >= 3 then
+            table.insert(drawItems, { kind = "polygon", id = "target_seg", points = best.polygon, color = "#34d399", fill = "rgba(52,211,153,0.22)", durationMs = 400 })
+        else
+            table.insert(drawItems, { kind = "rect", id = "target_box", x = best.x, y = best.y, w = best.width, h = best.height, color = "#34d399", label = best.label, durationMs = 400 })
+        end
+        nhk.drawBatch({ client = CFG.client, clear = true, items = drawItems })
+        nhk.sendOverlay("app_hud", "update", { status = "Locked", info = string.format("%s (%.0f%%)", best.label, best.confidence * 100) })
+    else
+        nhk.clearDraw(CFG.client)
+        nhk.sendOverlay("app_hud", "update", { status = "Scanning", info = "No target detected" })
+    end
+end
+
+nhk.onHotkey("HOME", function()
+    isRunning = not isRunning
+    if isRunning then
+        nhk.setTimer({ name = "roblox_seg_tick", interval = 250, immediate = true, callback = tick })
+    else
+        nhk.killTimer("roblox_seg_tick")
+        nhk.clearDraw(CFG.client)
+        nhk.sendOverlay("app_hud", "update", { status = "Stopped", info = "Press HOME to start" })
+    end
+end)
+
+nhk.onHotkey("END", function()
+    isRunning = false
+    nhk.killTimer("roblox_seg_tick")
+    nhk.clearDraw(CFG.client)
+    nhk.emergencyStop("User pressed END")
+end)
+```
+
 ---
 
 ## 2. Copy-Paste Prompt Templates for External AIs
@@ -297,12 +367,13 @@ end)
 > Read the attached NHK4 Wiki (`AI_CONTEXT_BUNDLE.md` or the SDK reference) carefully.
 >
 > **Strict Rules:**
-> 1. Only use real functions from the `nhk.*` SDK documented in the Wiki. Do not invent APIs.
-> 2. Write **event-driven** code using `nhk.onHotkey`, `nhk.onEvent`, `nhk.onWebhook`, `nhk.onOverlayInput`, and `nhk.setTimer` instead of infinite `while true` polling loops.
-> 3. Always use `nhk.wait({ ms = ... })` if any loop is needed, and use `silent = true` in high-frequency timers.
-> 4. Keep all `nhk.log` messages in English ASCII.
-> 5. Expose user-configurable values (thresholds, toggles) with `nhk.registerOverlayInput` instead of magic hardcoded numbers where appropriate.
-> 6. Use `"home"`, `"insert"`, or `"delete"` for bot start/stop toggle hotkeys — do **not** bind `F1`–`F12` as bot toggle hotkeys because they are used by in-game systems/skill bars.
+> 1. Only use real functions from the `nhk.*` SDK documented in the Wiki (`AI_CONTEXT_BUNDLE.md` & `02-Luau-SDK-Reference.md`). Never invent APIs.
+> 2. Write **event-driven** code using `nhk.onHotkey`, `nhk.onEvent`, `nhk.onWebhook`, `nhk.onOverlayInput`, and named `nhk.setTimer` callbacks instead of infinite `while true` polling loops (use `nhk.wait` if yielding inside a sequence).
+> 3. **Respect `[WEB]` vs `[APP]` Input Rules:** `[WEB]` (CDP) supports silent background input. `[APP]` DirectInput/3D games (such as Roblox) **ignore background messages & `fakeFocus`** — MUST use `nhk.focusPressKey` / `nhk.focusClick` (`focusMoveClick`), OR `client = "global"` + `windowClient` + `onlyWhenFocused = true` + `relative = true`, and `duration >= 150` + `steps >= 12` for 3D `nhk.mouseDrag`.
+> 4. **Choose the Right Overlay:** Use `nhk.drawBatch` (`rect`/`circle`/`line`/`text`/`polygon`) for click-through overlays over **both `[WEB]` & `[APP]`**; move dense multi-line text/tables into `nhk.createOverlay` (once) + `nhk.sendOverlay`; never call `createOverlay` inside a timer loop or spam `drawText`.
+> 5. **Vision & Memory Safety:** Treat `nhk.aiDetect(...)` return value as a **1-indexed array directly** (`#hits`, `hits[1]`, never `hits.detections`); pass `releaseFrame(frame.id)` after `captureFrame`, and `stopStream(client)` when stopping.
+> 6. Keep all `nhk.log` messages in **English Pure ASCII**, expose user thresholds via `nhk.registerOverlayInput` (avoid hardcoded magic numbers), and bind toggle hotkeys to `"home"`, `"insert"`, or `"delete"` (never override `F1`–`F12` in-game keys).
+> 7. Consult `09-Best-Practices-Pitfalls-And-AI-Studio.md` (Pros/Cons/Cautions/Do-Nots) whenever handling `[APP]` windows, YOLO-Seg polygons, or AI Training.
 >
 > **My Task:**
 > [Describe what you want the script to do here, e.g., Client 1 attacks, Client 2 heals when HP < 75% and buffs every 5 minutes.]
