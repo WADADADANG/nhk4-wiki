@@ -1,28 +1,6 @@
 # NHK4 (NodeHotKeyV4) — Master AI Context Bundle
 
-## Local YOLO training
-
-Install a Training Runtime (`DirectML`, `CUDA`, `ROCm`, or `CPU`) in the **Assets** sidebar tab (`Assets & Runtimes`), then open **AI Studio → Training**, select the installed runtime, and click **Check devices** (Probe). Choose the probed device explicitly. Use CUDA for compatible NVIDIA GPUs, ROCm for supported AMD GPUs with the default WSL2 Ubuntu distribution prepared with ROCm and python3-venv, or CPU. On Windows x64 the experimental DirectML option runs the network forward and backward on the GPU with CPU loss, optimizer and validation. The GPU probe checks a convolution and gradient, not full model compatibility. The installer needs network access for packages and first-use model weights. Training uses local files.
-
-- `GET /api/ai/trainer` returns `{installed, runs, weights, models, historyCount, presets, job}`. Installed entries indicate a Python environment exists. Probe it to check readiness. `runs` lists unpublished checkpoints, `weights` lists cached base weights, `models` lists existing `.onnx` names (for `_v2`/`_v3` auto-versioning), and `historyCount` counts entries in `ai/trainer/history.json`. Each entry in `presets` is `[epochs, batchSize, imageSize]`.
-- `POST /api/ai/trainer` accepts `probe`, `check`, `cleanup`, `start`, `stop`, `resume` (plus legacy `install`/`remove`; UI installs/removals run via `/api/assets/install` and `/api/assets/remove`). Also `GET /api/ai/trainer/history` and `POST /api/ai/trainer/history/delete`.
-- Start example, replacing device and index with the exact probe result and supplying your own settings
-
-```json
-{"action":"start","backend":"directml","device":"AMD Radeon RX 6600 XT","index":0,"dataset":"sample","name":"sample_v1","base":"yolov8n","epochs":20,"batch":4,"size":640}
-```
-
-Select **Model Version** (YOLOv8, YOLO11, YOLO26), **Model Size** (Nano, Small, Medium, Large, Extra Large), and **Task** (**Detect (Box)** or **Segment (Mask)** `-seg`). The API takes one `base` string (`yolov8n`, `yolo11n-seg`, `yolo26s-seg`, etc.). Local training always copies **original lossless dataset images** directly and lets YOLO resize to `size` (`imgsz`) — Datasets **JPG 1280** applies only to `.zip` exports.
-
-All fields are required (`outputDir` optional). Use positive epoch and batch counts, and an image size divisible by 32 (minimum 64). Use unique names and at least two labeled images. Supports `{"action":"check","name":"..."}` (pre-flight conflict check), `{"action":"cleanup","name":"..."}` (unload active ONNX + remove old run/model), `{"action":"stop"}`, `{"action":"resume","name":"..."}`, and a 200-line Pure-ASCII `logs` ring buffer in SSE telemetry. Successful export checks ONNX, runs CPU inference, and publishes `ai/models/<name>.onnx` (or custom `outputDir`). Checkpoints live under `ai/trainer/runs/<name>/fit/weights/`.
-
-Accepted requests return HTTP 202 `{"ok":true}`. A conflicting operation returns 409 `{ok:false,error}`. Invalid request shapes are rejected by Axum. Watch `GET /api/ai/trainer/events` (SSE) for the current state and subsequent changes. Fields include `active, stage` and when available `request, detail, devices[{index,device}], epoch, epochs, elapsed, eta, precision, recall, map50, stopping, model, error`. Times are in seconds for the current session. Closing the dialog keeps the job running while the Core is active.
-
-During runtime installation, `downloadedBytes` and `totalBytes` describe the current file when byte counters are available. `totalBytes` may be zero or null when the file size is unknown. Progress resets between files and installation stages.
-
-The Launcher uses `GET /api/profiles/stream?trainer=true` to receive named `trainer` events in its existing telemetry stream. The first event carries the current training state, and later events carry changes using the same JSON shape as `/api/ai/trainer/events`.
-
-> **Purpose:** Feed this single file to any external AI (ChatGPT, Claude, Gemini, Cursor) so it knows the exact NHK4 architecture, Luau SDK (`nhk.*`), Vision APIs, and HTTP REST/Webhook endpoints without hallucinating APIs.
+> **Purpose:** Feed this single file to any external AI (ChatGPT, Claude, Gemini, Cursor) so it knows the exact NHK4 architecture, Luau SDK (`nhk.*`), Vision APIs, AI Studio / Assets Manager, and HTTP REST/Webhook endpoints without hallucinating APIs.
 
 ---
 
@@ -165,6 +143,17 @@ The Launcher uses `GET /api/profiles/stream?trainer=true` to receive named `trai
 - `GET /api/ai/trainer` | `POST /api/ai/trainer` | `GET /api/ai/trainer/events` (SSE) | `GET /api/ai/trainer/history` | `POST /api/ai/trainer/history/delete`
 - `GET /api/ai/datasets` | `POST /api/ai/datasets/create|delete|rename|import-zip|classes` | `POST /api/ai/datasets/{name}/clone` | `GET /api/ai/datasets/{name}/images|health|image/{file}|download-zip` | `POST /api/ai/datasets/{name}/capture|upload|labels|delete-image|transfer-images|smart-box|export` | `POST /api/ai/datasets/{name}/auto-label` (`preview: true` read-only) | `POST /api/ai/datasets/{name}/auto-label-all` | `POST /api/ai/datasets/{name}/classes/usage|rename|delete|reassign`
 - `GET /api/signals/stream` | `GET /api/profile-events/stream` (`action`+`changeType`) | `GET /api/profiles/stream` (SSE)
+
+### Local YOLO Training API Details
+Install a Training Runtime (`DirectML`, `CUDA`, `ROCm`, or `CPU`) in the **Assets** sidebar tab (`Assets & Runtimes`), then open **AI Studio → Training**, select the installed runtime, and click **Check devices** (Probe). Choose the probed device explicitly. Use CUDA for compatible NVIDIA GPUs, ROCm for supported AMD GPUs with the default WSL2 Ubuntu distribution prepared with ROCm and python3-venv, or CPU. On Windows x64 the experimental DirectML option runs the network forward and backward on the GPU with CPU loss, optimizer and validation. The GPU probe checks a convolution and gradient, not full model compatibility.
+
+- `GET /api/ai/trainer` returns `{installed, runs, weights, models, historyCount, presets, job}`. Each entry in `presets` is `[epochs, batchSize, imageSize]`.
+- `POST /api/ai/trainer` accepts `probe`, `check`, `cleanup`, `start`, `stop`, `resume` (plus legacy `install`/`remove`; UI installs/removals run via `/api/assets/install` and `/api/assets/remove`). Also `GET /api/ai/trainer/history` and `POST /api/ai/trainer/history/delete`.
+- Start example (replace `device`/`index` with the exact probe result):
+```json
+{"action":"start","backend":"directml","device":"AMD Radeon RX 6600 XT","index":0,"dataset":"sample","name":"sample_v1","base":"yolov8n","epochs":20,"batch":4,"size":640}
+```
+- Supports `yolov8` / `yolo11` / `yolo26` (`n`/`s`/`m`/`l`/`x`, optional `-seg` suffix), optional custom `outputDir`, `check` pre-flight conflict check, `cleanup` (unload active ONNX + remove old run/model), `stop`, `resume`, and a 200-line Pure-ASCII `logs` ring buffer via `GET /api/ai/trainer/events` or `GET /api/profiles/stream?trainer=true` (SSE). Accepted requests return HTTP `202 {"ok":true}`; conflicts return `409`. Successful export verifies ONNX CPU inference and publishes `ai/models/<name>.onnx`. Checkpoints live under `ai/trainer/runs/<name>/fit/weights/`.
 
 ---
 

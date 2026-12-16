@@ -92,7 +92,7 @@ Different client types process mouse and keyboard inputs completely differently:
   - Custom HTML Overlays already include a native close (`X`) button — do not add redundant close buttons unless custom behavior is required.
 - **Do-Nots:**
   - **DO NOT** draw dense multi-line reports or tables directly onto the game screen with `drawText`; move rich text into `createOverlay` + `sendOverlay`.
-  - **DO NOT** call `nhk.createOverlay` inside a recurring timer loop — create it **once** at startup and push lightweight JSON updates with `nhk.sendOverlay(id, data)`.
+  - **DO NOT** call `nhk.createOverlay` inside a recurring timer loop — create it **once** at startup and push lightweight JSON updates with `nhk.sendOverlay(id, event, data)` *(or 2-arg shorthand `nhk.sendOverlay(id, data)` which defaults `event = "data"`)*.
   - **DO NOT** forget `nhk.clearDraw(client)` when disabling an overlay toggle or stopping your bot.
 
 ---
